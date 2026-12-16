@@ -1,0 +1,61 @@
+.builder-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) }
+.preview { position: relative; display: flex; justify-content: center }
+.preview > button:first-child { position: relative; border-radius: 50% }
+.avatar-photo { object-fit: cover; width: 92%; height: 92%; border-radius: 50%; border: 1px solid var(--line) }
+.chat-avatar { flex: none; border-radius: 50% }
+.chat-avatar:hover, .preview > button:first-child:hover, button.dot-hero:hover { transform: scale(1.05) }
+.chat-avatar, .preview > button:first-child, .dot-hero { transition: transform .18s ease-out }
+dialog.avatar-dialog { width: min(520px, 94vw) }
+.avatar-dialog > .dialog-content {
+  padding: clamp(14px, 4vw, 24px); background: var(--dialog); border-radius: 22px;
+  max-height: calc(100dvh - 40px); position: relative; container-type: inline-size;
+}
+.dot-gallery, .dot-editor { text-align: center; --card: color-mix(in srgb, var(--bg-app), var(--fg-primary) 6.5%) }
+.dot-back, .dot-close { position: absolute; top: 16px; color: var(--fg-primary); z-index: 1 }
+.dot-back { left: 16px }
+.dot-close { right: 16px }
+.dot-hero { display: grid; place-items: center; margin: 4px auto 0; height: 124px }
+.dot-hero .avatar { filter: drop-shadow(0 6px 6px #0001) }
+.dot-gallery h2 { font-size: 30px; letter-spacing: -.03em; font-weight: 630; line-height: 1.15; margin: 6px 0 34px; overflow-wrap: anywhere }
+.dot-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.45cqw }
+.dot-grid > button {
+  position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--card); border-radius: 20%; color: var(--secondary); min-width: 0;
+}
+.dot-grid > button:hover { background: color-mix(in srgb, var(--card), var(--fg-primary) 7%) }
+.dot-grid > button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--fg-primary); color: var(--fg-primary) }
+.dot-grid .avatar { max-width: 86%; max-height: 86%; filter: none }
+.dot-grid .avatar:has(> svg > path:only-child) { max-width: 67% }
+.dot-pencil { display: grid; place-items: center; position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px;
+  border-radius: 50%; background: #22221fde; color: #fff; border: 1px solid #ffffff42; backdrop-filter: blur(5px) }
+.dot-editor { display: flex; flex-direction: column; height: min(590px, 100dvh - 94px); gap: 18px }
+.dot-editor .dot-hero { margin: 25px auto 0; flex: none }
+.dot-tabs { display: flex; align-items: center; justify-content: center; gap: 2px }
+.dot-tabs button { border-radius: 999px; padding: 8px 2.8cqw; font-size: 13px; font-weight: 580; letter-spacing: -.02em; line-height: 1.3; color: var(--dim) }
+.dot-tabs button:hover { color: var(--fg-primary) }
+.dot-tabs button[aria-pressed=true] { color: var(--fg-primary); background: var(--active) }
+.dot-options { min-height: 0; flex: 1; overflow-y: auto; margin: 0 -18px 0 0; padding: 8px 10px 0 0; scrollbar-gutter: stable }
+.dot-colors { flex: none; display: flex; justify-content: space-between; border: 1px solid var(--edge);
+  border-radius: 99px; padding: 2.7cqw; background: var(--bg-app); align-items: center }
+.dot-colors button { width: 7cqw; aspect-ratio: 1; border-radius: 50%; border: 1px solid #8882 }
+.dot-colors button:hover { transform: scale(1.08) }
+.dot-colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg-app), 0 0 0 4px var(--fg-primary) }
+@container (max-width: 435px) {
+  .dot-gallery h2 { font-size: 26px; margin-bottom: 24px }
+  .dot-tabs button { font-size: 12px; padding-inline: 1.65cqw }
+  .dot-editor { height: min(530px, 100dvh - 84px) }
+  .dot-grid .dot-pencil { right: 2px; bottom: 2px; width: 21px; height: 21px }
+  .dot-grid .dot-pencil svg { width: 11px }
+  .dot-options { margin-right: -12px; padding-right: 5px }
+  .dot-colors button[aria-pressed=true] { box-shadow: 0 0 0 1.5px var(--bg-app), 0 0 0 3px var(--fg-primary) }
+}
+@container (max-width: 350px) {
+  .dot-tabs button { font-size: 11px; padding-inline: 1.2cqw }
+  .dot-tabs { flex-wrap: wrap }
+}
+@media (max-height: 650px) {
+  .dot-editor { gap: 10px }
+  .dot-editor .dot-hero { height: 88px; margin-top: 0 }
+  .dot-hero .avatar { max-height: 100%; max-width: 100% }
+  .dot-editor .dot-hero .avatar { width: 88px !important; height: 88px !important }
+}

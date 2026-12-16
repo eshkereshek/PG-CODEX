@@ -4,17 +4,18 @@ import type { AgentStatus, Avatar } from '../config/agents'
 
 export const palette = {
   orange: ['#ffda80', '#ff9c27', '#ff7314', '#ce3b03', '#ffab60'],
-  yellow: ['#fff8a0', '#ffdd34', '#ffbc09', '#e07600', '#f7d15e'],
-  violet: ['#ffbfed', '#fb87d8', '#d757e0', '#8730c3', '#f6a1e8'],
-  blue: ['#c5f8ff', '#6cd9ff', '#4395ff', '#3154cb', '#80c6ff'],
+  yellow: ['#ffda5b', '#ffcb3e', '#ffb52e', '#de7310', '#f7d15e'],
+  violet: ['#ef86ed', '#dd57df', '#c239c7', '#8730c3', '#f6a1e8'],
+  blue: ['#669cff', '#4087f9', '#1d5aca', '#153687', '#80c6ff'],
+  sky: ['#8decff', '#3ecfff', '#08a5f2', '#126ddf', '#74d5ff'],
   mint: ['#ceffcf', '#74edbd', '#2bc7ab', '#188d85', '#76e5c4'],
-  coral: ['#ffd4a7', '#ff9079', '#fb5f66', '#bb355f', '#ff9a91'],
+  coral: ['#ffa26f', '#fb7653', '#ed552c', '#ba3920', '#ff9a91'],
   peach: ['#fff0a5', '#ffb762', '#ff7482', '#b33485', '#ffc087'],
   lilac: ['#f3dbff', '#c4a4ff', '#8e75f8', '#5239bd', '#c6acff'],
   lime: ['#fcffa4', '#d2f357', '#91d33e', '#388630', '#cbf276'],
   lagoon: ['#c5ffed', '#52eedb', '#229bd8', '#2846b7', '#77ebe0'],
-  berry: ['#ffccde', '#fe7fa7', '#ef3064', '#a90d52', '#ff96af'],
-  pearl: ['#ffffff', '#ece7d9', '#c1c3cc', '#797d93', '#e3dfd8'],
+  berry: ['#ffb8d7', '#ff86ae', '#f25f98', '#c7285b', '#ff96af'],
+  pearl: ['#ffffff', '#f1f3ff', '#d2d7ee', '#929cbb', '#e3e5f8'],
 }
 
 // Quadratic joins keep the scallops and the five tips smoothly rounded at every scale.
@@ -32,8 +33,16 @@ function lobes(n: number, inner: number, outer: number) {
 }
 
 const bodies = {
-  cloud: 'M29 99C1 99 -5 61 14 49C12 33 25 21 41 23C51 3 82 7 88 27C103 25 113 37 110 52C129 71 111 101 91 98C82 110 70 109 59 104C47 112 34 108 29 99Z',
-  wave: lobes(10, 43, 61),
+  cloud: 'M29 26C35 4 55 2 69 14C89 9 108 24 105 48C120 61 117 85 96 91C87 114 66 119 50 106C28 112 9 95 14 73C-1 57 4 34 29 26Z',
+  circle: 'M60 6a54 54 0 1 1 0 108a54 54 0 1 1 0-108Z',
+  capsule: 'M44 22H76a38 38 0 0 1 0 76H44a38 38 0 0 1 0-76Z',
+  frog: 'M19 39C11 9 40 4 51 24Q60 22 69 24C80 4 109 9 101 39C132 72 105 111 60 111S-12 72 19 39Z',
+  bunny: 'M30 33C18 1 46 -7 55 27L65 27C74 -7 102 1 90 33C133 64 105 113 60 113S-13 64 30 33Z',
+  butterfly: 'M60 28C25 -2 -1 36 18 62C-4 90 27 114 54 101Q60 98 66 101C93 114 124 90 102 62C121 36 95 -2 60 28Z',
+  wave: lobes(14, 50, 58),
+  pom: 'M48 38Q60 26 72 38L106 64Q116 76 103 85L72 110Q60 120 48 110L17 85Q4 76 14 64Z M60 2a16 16 0 1 0 0 32a16 16 0 1 0 0-32Z',
+  polygon: 'M53 9Q67 3 77 13L104 37Q116 46 112 61L103 91Q100 102 86 105L52 114Q42 117 32 107L12 87Q3 78 7 63L14 34Q18 19 30 16Z',
+  diamond: 'M45 13Q60 -1 75 13L107 45Q121 60 107 75L75 107Q60 121 45 107L13 75Q-1 60 13 45Z',
   triangle: 'M40 23C51 4 70 4 81 24L111 77C120 96 107 108 89 108H31C11 108 0 94 10 76Z',
   heart: 'M60 111C48 111 5 75 5 42C5 12 38 3 55 21C58 24 61 26 65 21C83 3 115 12 115 42C115 74 73 111 60 111Z',
   drop: 'M57 9C64 2 72 8 77 17C92 42 108 50 108 72A48 43 0 0 1 12 72C12 48 36 34 57 9Z',
@@ -46,19 +55,21 @@ interface Props {
   status?: AgentStatus
   live?: boolean
   className?: string
-  bare?: boolean
+  silhouette?: string
 }
 
-export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, live, className = '', bare }: Props) {
+export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, live, className = '', silhouette }: Props) {
   const id = 'dot' + useId().replace(/:/g, '')
   const ref = (name: string) => `url(#${id}${name})`
-  const { shape, color, eyes, bow, beret, headwear, expression = 'friendly', photo } = avatar
+  const { shape, color, eyes, bow, beret, headwear, expression = 'friendly', photo, texture = 'matte' } = avatar
   const [light, mid, deep, dark] = palette[color]
   const speak = status === 'speaking'
   const thinking = status === 'thinking'
   const resting = useReducedMotion() || !(live || speak || thinking)
-  const dy = shape === 'triangle' || shape === 'drop' ? 8 : shape === 'heart' ? -3 : 1
-  const big = size > 70
+  const dy = shape === 'pom' ? 13 : ['triangle', 'drop', 'bunny'].includes(shape) ? 8 :
+    shape === 'frog' && eyes === 'cute' ? -27 : shape === 'heart' ? -5 : 0
+  const gloss = texture === 'gloss'
+  const body = bodies[shape]
   return (
     <motion.span
       aria-hidden="true"
@@ -71,13 +82,22 @@ export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, 
       }}
       transition={resting ? { duration: .25 } : { duration: speak ? .62 : thinking ? 1.35 : 3.8, repeat: Infinity, ease: 'easeInOut' }}
     >
-      {photo && !bare ? <img alt="" className="avatar-photo" draggable="false" src={photo}/> :
+      {silhouette ? <svg viewBox="0 0 120 120"><path d={body} fill={silhouette}/></svg> :
+      photo ? <img alt="" className="avatar-photo" draggable="false" src={photo}/> :
       <svg viewBox="0 0 120 120" width="100%" height="100%" overflow="visible">
         <defs>
-          <radialGradient id={id+'body'} cx=".34" cy=".21" r=".82">
+          <radialGradient id={id+'body'} cx=".33" cy=".16" r="1.06">
             <stop stopColor={light}/><stop offset=".4" stopColor={mid}/>
             <stop offset=".78" stopColor={deep}/><stop offset="1" stopColor={dark}/>
           </radialGradient>
+          {texture === 'gradient' && <linearGradient id={id+'fade'} x2=".28" y2="1">
+            <stop stopColor={light}/><stop offset=".38" stopColor={mid}/>
+            <stop offset="1" stopColor={['yellow', 'orange', 'coral', 'peach'].includes(color) ? '#f54b96' : '#6949ef'}/>
+          </linearGradient>}
+          {texture === 'grain' && <filter id={id+'grain'} colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/>
+            <feColorMatrix type="saturate" values="0"/>
+          </filter>}
           <linearGradient id={id+'glass'} x2=".28" y2="1">
             <stop stopColor="#565550"/><stop offset=".36" stopColor="#222123"/><stop offset="1" stopColor="#0c0b10"/>
           </linearGradient>
@@ -97,23 +117,27 @@ export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, 
           </filter>
           <clipPath id={id+'clip'}><path d={bodies[shape]}/></clipPath>
         </defs>
-        <g transform={(beret || headwear) && !bare ? 'translate(4 8) scale(.93)' : undefined}>
-          <path d={bodies[shape]} fill={ref('body')} />
+        <g transform={beret || headwear ? 'translate(4 8) scale(.93)' : undefined}>
+          <path d={body} fill={ref(texture === 'gradient' ? 'fade' : 'body')} />
           <g clipPath={ref('clip')}>
             <g filter={ref('soft')} fill="none">
-              <path d={bodies[shape]} stroke={dark} strokeWidth="9" opacity=".65" transform="translate(-2 -4)"/>
-              <path d={bodies[shape]} stroke="#fffadf" strokeWidth="7" opacity=".72" transform="translate(2 5)"/>
-              <path d={bodies[shape]} stroke={mid} strokeWidth="4" transform="translate(1 1)"/>
+              <path d={body} stroke={dark} strokeWidth="8" opacity=".46" transform="translate(-2 -3)"/>
+              <path d={body} stroke="white" strokeWidth="5" opacity=".35" transform="translate(2 3)"/>
             </g>
-            <path d={bodies[shape]} stroke="white" strokeOpacity=".2" strokeWidth="2" fill="none"/>
-            {big && <ellipse cx="42" cy="21" rx="14" ry="5" transform="rotate(-32 42 21)" fill="white" opacity=".24" filter={ref('soft')}/>}
+            <path d={body} stroke="white" strokeWidth="2" fill="none" transform="translate(1 1)" opacity=".15"/>
+            <ellipse cx="33" cy="30" rx="15" ry="5" transform="rotate(-43 33 30)" fill="white" opacity=".65" filter={ref('soft')}/>
+            {gloss && <g fill="#fff" opacity=".74">
+              <ellipse cx="39" cy="29" rx="13" ry="4.7" transform="rotate(-40 39 29)"/>
+              <circle cx="23" cy="44" r="3"/>
+              <path d={body} fill="none" stroke="white" strokeWidth="3" opacity=".5"/>
+            </g>}
+            {texture === 'grain' && <rect width="120" height="120" opacity=".2" filter={ref('grain')}/>}
           </g>
-          {!bare && <>
             <g transform={`translate(0 ${dy})`}>
-              <g filter={ref('soft')} opacity=".32" fill="#ed4752">
-                <ellipse cx="31" cy="73" rx="10" ry="5"/><ellipse cx="89" cy="73" rx="10" ry="5"/>
-              </g>
-              {eyes === 'shades' ? <g>
+              {eyes === 'slim' ? <g stroke="#191720" strokeWidth="3" fill={ref('glass')}>
+                <path d="M17 51L55 55Q53 69 39 69T17 51ZM103 51L65 55Q67 69 81 69T103 51Z"/>
+                <path d="M53 57Q60 54 67 57" fill="none"/>
+              </g> : eyes === 'shades' ? <g transform="translate(6 6) scale(.9)">
                 <path d="M12 47Q60 44 108 47L104 57H15Z" fill="#19151a"/>
                 {[0, 1].map(i => <g key={i} transform={i ? 'translate(120 0) scale(-1 1)' : ''}>
                   <path d="M16 49Q32 46 55 50C55 63 51 75 36 75Q16 75 16 49" stroke="#151315" strokeWidth="4.6" fill={ref('glass')}/>
@@ -121,39 +145,32 @@ export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, 
                   <path d="M20 50Q36 48 52 51" stroke="white" strokeOpacity=".32" strokeWidth="1.8" fill="none"/>
                 </g>)}
               </g> : <>
-                {[40,80].map(x => {
-                  const rim = eyes === 'round' || (eyes === 'monocle' && x === 80)
-                  return <g key={x}>
-                    {rim && <g>
-                      <circle cx={x} cy="60" r="17" stroke={dark} strokeWidth="5" fill="none" opacity=".25"/>
-                      <circle cx={x} cy="57" r="17" stroke={ref('ring')} strokeWidth="5" fill={ref('lens')}/>
-                      <path d={`M${x-11} 53q2-6 9-7`} stroke="white" strokeWidth="2.8" strokeLinecap="round" fill="none" opacity=".7"/>
-                    </g>}
-                    {expression === 'happy' || (expression === 'wink' && x === 80) ?
-                      <path d={`M${x-7} 62q7 -13 14 0`} stroke={ref('glass')} strokeWidth="5.6" strokeLinecap="round" fill="none"/> :
-                      <g transform={expression === 'focused' ? `rotate(${x === 40 ? -15 : 15} ${x} 59)` : undefined}>
-                        <ellipse cx={x} cy="58.5" rx={rim ? 4.7 : 6} ry={expression === 'focused' ? 5 : rim ? 7.7 : 9.5} fill={ref('glass')}/>
-                        <circle cx={x-1.6} cy={expression === 'focused' ? 57 : 55} r="1.85" fill="white"/>
+                {[0, 1].map(side => {
+                  const rim = eyes === 'round' || (eyes === 'monocle' && side === 1)
+                  const gap = dy === -27 ? 24 : eyes === 'cute' ? 11 : 18
+                  const x = 60 + (side ? gap : -gap)
+                  return <g key={side} transform={`translate(${x} 57)`}>
+                    {expression === 'happy' || (expression === 'wink' && side === 1) ?
+                      <path d="M-6 2Q0 -7 6 2" stroke="#19171c" strokeWidth="4" strokeLinecap="round" fill="none"/> :
+                      <g transform={expression === 'focused' ? `rotate(${side ? 17 : -17})` : 'rotate(6)'}>
+                        <ellipse rx={expression === 'wide' ? 7 : 5.2} ry={expression === 'focused' ? 4.7 : 7.6} fill={ref('glass')}/>
+                        <circle cx="-1.7" cy="-3.3" r="1.25" fill="white" opacity=".38"/>
                       </g>}
-                    {expression === 'focused' && <path d={`M${x-7} ${x === 40 ? 46 : 51}l14 ${x === 40 ? 5 : -5}`}
-                      stroke="#262022" strokeWidth="3.6" strokeLinecap="round"/>}
+                    {expression === 'focused' && <path d={side ? 'M-6 -8L6 -11' : 'M-6 -11L6 -8'}
+                      stroke="#262022" strokeWidth="3" strokeLinecap="round"/>}
+                    {rim && <g>
+                      <ellipse cy="2" rx="14" ry="17" stroke={dark} strokeWidth="4" fill="none" opacity=".24"/>
+                      <ellipse rx="14" ry="17" stroke={ref('ring')} strokeWidth="3.1" fill={ref('lens')}/>
+                      <path d="M-9 -6q1-5 7-6" stroke="white" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".65"/>
+                    </g>}
                   </g>
                 })}
-                {eyes === 'round' && <path d="M57 56Q60 54 63 56M18 54L23 55M97 55L102 54" stroke="#201b19" fill="none" strokeLinecap="round" strokeWidth="5"/>}
-                {eyes === 'monocle' && <g fill="none" stroke="#48301a" strokeLinecap="round">
-                  <path d="M94 67Q105 80 96 96Q90 106 86 99" strokeWidth="3" strokeDasharray="1 3"/>
-                  <path d="M32 40Q38 36 44 39" strokeWidth="3.4"/>
-                </g>}
+                {eyes === 'round' && <path d="M56 56Q60 53 64 56" stroke="#201b19" fill="none" strokeLinecap="round" strokeWidth="3"/>}
+                {eyes === 'monocle' && <path d="M90 67Q94 86 110 86" stroke="#251a17" fill="none" strokeWidth="3" strokeLinecap="round"/>}
               </>}
-              {speak ? <ellipse cx="60" cy="79" rx="5.5" ry="6" fill="#451b1a"/> :
-                expression === 'happy' ? <g transform={eyes === 'shades' ? 'translate(0 3)' : undefined}>
-                  <path d="M50 72Q60 75 70 72Q68 86 60 86T50 72" fill="#462024"/>
-                  <path d="M55 82Q60 78 65 82Q60 88 55 82" fill="#fa8493"/>
-                </g> :
-                <path d={expression === 'focused' ? 'M55 79h10' : expression === 'wink' ? 'M52 79Q64 86 69 75' :
-                  eyes === 'shades' ? 'M52 81Q61 87 69 79' : 'M53 76Q60 84 67 76'} stroke="#40211e" strokeWidth="3.8" strokeLinecap="round" fill="none"/>}
             </g>
-            {bow && <g transform={`translate(60 ${95+dy})`}>
+            {speak && <ellipse cx="60" cy={shape === 'frog' ? 70 : 78 + dy} rx="5.5" ry="6" fill="#451b1a"/>}
+            {bow && <g transform={`translate(60 ${shape === 'triangle' ? 103 : shape === 'capsule' ? 90 : 96})`}>
               <path d="M0 0C-22 -15 -25 -15 -24 0S-22 14 0 4C23 15 24 15 24 0S20 -12 0 0Z" fill={ref('glass')} stroke="#171617" strokeWidth="2"/>
               <rect x="-5.5" y="-6" width="11" height="14" rx="4" stroke="#141314" strokeWidth="2" fill={ref('glass')}/>
             </g>}
@@ -163,8 +180,8 @@ export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, 
               <path d="M6 17Q9 0 42 1T80 18Q82 27 52 26L14 29Q3 29 6 17" fill={ref('glass')}/>
             </g>}
             {headwear === 'headphones' && <g>
-              <path d="M8 61C1 -10 119 -11 112 61" stroke={ref('glass')} strokeWidth="8" fill="none"/>
-              <path d="M12 33C30 -7 90 -7 108 33" stroke="#fff" opacity=".27" strokeWidth="2" fill="none"/>
+              <path d="M8 61C5 1 115 1 112 61" stroke={ref('glass')} strokeWidth="8" fill="none"/>
+              <path d="M11 45C26 5 94 5 109 45" stroke="#fff" opacity=".27" strokeWidth="2" fill="none"/>
               {[0, 1].map(n => <g key={n} transform={n ? 'translate(120 0) scale(-1 1)' : ''}>
                 <rect x="3" y="46" width="17" height="37" rx="8" fill={ref('glass')} stroke="#171617" strokeWidth="2"/>
                 <rect x="-1" y="51" width="11" height="27" rx="5" fill={ref('ring')}/>
@@ -186,7 +203,6 @@ export const DotsAvatar = memo(function DotsAvatar({ avatar, size = 48, status, 
               <path d="M94 -4Q97 14 113 17Q97 21 94 38Q90 21 74 17Q90 14 94 -4Z"/>
               <path d="M112 29Q114 37 121 38Q114 40 112 47Q110 40 103 38Q110 37 112 29Z"/>
             </g>}
-          </>}
         </g>
       </svg>}
     </motion.span>

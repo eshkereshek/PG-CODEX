@@ -23,7 +23,7 @@ export function Sidebar({ store, onNew, onSettings, onBrief, drawerOpen, onDismi
   return (
     <aside id="sidebar" data-open={drawerOpen} className="sidebar bg-sidebar flex flex-col border-r border-line">
       <div className="brand drag flex items-center">
-        <Logo/><span>Pagrysha <span className="font-medium text-[#a6a69e]">Codex</span></span>
+        <Logo/><span>Pagrysha <span className="font-medium text-muted">Codex</span></span>
         {drawerOpen && <IconButton autoFocus title="Закрыть боковое меню" className="ml-auto" onClick={onDismiss}><X size={19}/></IconButton>}
       </div>
       <div className="min-h-0 overflow-auto flex-1 px-4">

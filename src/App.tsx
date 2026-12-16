@@ -5,13 +5,14 @@ import { Header, WindowControls } from './components/Header'
 import { Thread } from './components/Thread'
 import { blank, Composer, type Draft } from './components/Composer'
 import { AgentBuilderModal } from './components/AgentBuilderModal'
+import { AvatarPicker } from './components/AvatarPicker'
 import { Settings } from './components/Settings'
 import { ScriptModal } from './components/Script'
 import { Confirm } from './components/UI'
 import { team, useWorkspace } from './services/workspace'
 import './responsive.css'
 
-type Overlay = 'create' | 'edit' | 'settings' | 'clear' | 'script' | null
+type Overlay = 'create' | 'edit' | 'avatar' | 'settings' | 'clear' | 'script' | null
 const narrowWindow = window.matchMedia('(max-width: 849px)')
 
 export function App() {
@@ -60,7 +61,7 @@ export function App() {
     return () => window.removeEventListener('keydown', shortcuts)
   }, [dialog, drawer])
 
-  return <div className="shell flex h-full text-[#f3f2ed] bg-graphite">
+  return <div className="shell flex h-full bg-graphite">
     {narrow && window.desktop && <div className="compact-titlebar drag">
       <span>Pagrysha Codex</span><WindowControls/>
     </div>}
@@ -77,7 +78,7 @@ export function App() {
     <main ref={main} className="relative min-w-0 flex-1 flex flex-col overflow-hidden isolate">
       <Header key={current} store={store} onSearch={() => setSearch(!search)} onNew={create}
         onOpenDrawer={narrow ? () => setDrawer(true) : undefined} drawerOpen={drawer}
-        onEdit={() => show('edit')} onClear={() => show('clear')}/>
+        onEdit={() => show('edit')} onAvatar={() => show('avatar')} onClear={() => show('clear')}/>
       <Thread key={`thread-${draftId}`} store={store} search={search} closeSearch={closeSearch} onOpen={() => show('script')}/>
       <Composer key={`composer-${draftId}`} store={store} draft={drafts[draftId] ?? blank}
         hidden={!!dialog || search || drawer} onSend={closeSearch}
@@ -88,6 +89,8 @@ export function App() {
         {error && <button aria-label="Скрыть" onClick={() => setError('')}><X size={15}/></button>}
       </div>}
     </main>
+    {dialog === 'avatar' && selected && <AvatarPicker name={selected.name} initial={selected.avatar}
+      onDone={avatar => { if (avatar !== selected.avatar) store.saveAgent({ ...selected, avatar }); close() }}/>}
     {(dialog === 'edit' || dialog === 'create') && <AgentBuilderModal agent={dialog === 'edit' ? selected : undefined}
       onClose={close} onSave={agent => { store.saveAgent(agent); close() }}
       onDelete={id => {

@@ -85,7 +85,7 @@ function Bubble({ message: m, store, onOpen }: { message: Message; store: Store;
       <DotsAvatar size={49} avatar={speaker.avatar} status={m === store.messages.at(-1) ? store.statusOf(speaker.id) : undefined} className="message-avatar"/>
       <div className="agent-bubble">
         <div className="bubble-header">
-          <span className="truncate font-semibold" style={{ color: palette[speaker.avatar.color][4] }}>{speaker.name}</span>
+          <span className="truncate font-semibold" style={{ color: `color-mix(in srgb, ${palette[speaker.avatar.color][4]} var(--speaker-tint), var(--fg-primary))` }}>{speaker.name}</span>
           <time>{fmt.format(m.at)}</time>
           {!!m.trace?.length && <Trace message={m}/>}
         </div>
@@ -99,7 +99,7 @@ function Bubble({ message: m, store, onOpen }: { message: Message; store: Store;
           {m.actions.map(a => <QuickAction key={a} action={a} store={store} from={speaker.id}/>)}
         </div>}
       </div>
-    </> : <div className="user-bubble bg-gold text-graphite rounded-2xl rounded-br-sm">
+    </> : <div className="user-bubble bg-gold text-[color:var(--on-accent)] rounded-2xl rounded-br-sm">
       <div className="min-w-0">
         {m.files?.map((file, i) => <span key={i} className="sent-file">
           <FileIcon name={file.name} size={16}/><span className="truncate">{file.name}</span> · {sizeLabel(file.size)}

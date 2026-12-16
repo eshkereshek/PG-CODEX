@@ -1,0 +1,70 @@
+.settings-body:has(.appearance) .settings-heading { margin-bottom: 5px }
+.appearance { font-size: 13px; letter-spacing: -.012em; container-type: inline-size }
+.appearance p, .appearance-footer { color: var(--dim); line-height: 1.5 }
+.appearance h3 { margin: 42px 0 14px; font-size: 14px; font-weight: 630 }
+.style-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 11px 0;
+  border-top: 1px solid var(--edge); min-height: 62px }
+.style-row h4 { font-weight: 590; line-height: 1.45; margin-bottom: 2px }
+.style-row p { text-wrap: pretty }
+.style-row:first-of-type p { max-width: 38ch }
+.style-controls, .style-modes, .theme-actions, .style-color, .appearance-footer { display: flex; align-items: center }
+.style-controls { gap: 8px; flex: none; flex-wrap: wrap; max-width: 100% }
+.style-modes { gap: 16px }
+.style-modes button {
+  position: relative; width: 80px; aspect-ratio: 4 / 3; border-radius: 10px; padding: 7px;
+  background: #e7e7e7; border: 1px solid #8883; overflow: hidden;
+}
+.style-modes button[data-mode=dark] { background: #29292a }
+.style-modes button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent-color) }
+.style-modes button:hover:not([aria-pressed=true]) { border-color: var(--dim) }
+.mode-mini { display: block; position: relative; border-radius: 4px; background: linear-gradient(90deg, #f8f8f8 20%, #fff 20%);
+  height: 100%; overflow: hidden; box-shadow: 0 1px 5px #0001 }
+.mode-mini::before { content: '⚙'; color: #aaa; font: 9px system-ui; position: absolute; top: 3%; left: 3% }
+.mode-mini i { position: absolute; right: 7%; width: 45%; height: 1.5px; background: #5da7fa; top: 12% }
+.mode-mini i:nth-child(2) { width: 51%; right: 22%; top: 26%; background: #e2e2e2; box-shadow: 0 4px #e2e2e2, 0 8px #e2e2e2 }
+.mode-mini i:nth-child(3) { top: 57%; width: 51% }
+.mode-mini i:nth-child(4) { top: 66%; width: 34% }
+.mode-mini i:nth-child(5) { height: 17%; border: 1px solid #eee; border-radius: 10px; width: 66%; background: transparent; top: 77% }
+.mode-mini i:last-child::after { content: ''; position: absolute; top: 1px; right: 2px; width: 3px; height: 3px; border-radius: 100%; background: #58adff }
+.style-modes [data-mode=dark] .mode-mini { filter: invert(1) hue-rotate(180deg) }
+.style-modes [data-mode=system]::after {
+  content: ''; position: absolute; inset: 2px 2px 2px 50%; border-radius: 0 8px 8px 0; backdrop-filter: invert(1) hue-rotate(180deg)
+}
+.theme-actions .icon-btn { width: 29px; height: 29px }
+.style-select { position: relative; max-width: 100% }
+.style-select select, .style-color {
+  appearance: none; border: 1px solid var(--edge); border-radius: 99px; height: 29px; font-size: 12px;
+  color: var(--fg-primary); background: transparent; max-width: 100%; font-weight: 460; cursor: pointer
+}
+.style-select select { padding: 0 30px 0 13px; text-overflow: ellipsis }
+.style-select option { background: var(--dialog); color: var(--fg-primary) }
+.style-select select:hover, .style-color:hover { background: var(--hover) }
+.style-select select:focus-visible, .style-color:focus-within { outline: 1px solid var(--accent-ink) }
+.style-select:has(span) select { width: 186px; padding-left: 32px }
+.style-select > span, .style-select svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--dim) }
+.style-select > span { display: grid; place-items: center; left: 5px; width: 21px; height: 21px; border: 1px solid var(--edge);
+  border-radius: 50%; color: var(--accent-ink); font-size: 11px }
+.style-color { padding: 0 9px; gap: 7px }
+.style-color label { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px #9994; position: relative }
+.dialog-content .style-color input, .dialog-content .style-color input:focus {
+  background: none; padding: 0; border: 0; border-radius: 0; margin: 0; font-size: 12px; letter-spacing: -.02em;
+  width: 58px; box-shadow: none; font-weight: 450; text-align: center
+}
+.dialog-content .style-color input[type=color], .theme-file input[type=file] {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); opacity: 0; width: 26px; height: 26px; cursor: pointer
+}
+.theme-file { position: relative; cursor: pointer }
+.theme-file input[type=file] { width: 100%; height: 100% }
+.theme-file:focus-within { outline: 1px solid var(--accent-ink) }
+.appearance-footer { gap: 12px; justify-content: space-between; margin-top: 20px; font-size: 12px; flex-wrap: wrap }
+.appearance-footer button { padding: 5px 0; margin-left: auto }
+.appearance-footer button:hover { color: var(--fg-primary) }
+@container (max-width: 575px) {
+  .appearance h3 { margin-top: 27px }
+  .style-row { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 0 }
+  .style-modes { gap: 12px }
+  .style-modes button { width: min(80px, 28cqw) }
+  .theme-actions .icon-btn { width: 27px }
+  .style-select:has(span) select { width: min(186px, 100cqw - 90px) }
+  .style-row p { max-width: none }
+}

@@ -62,7 +62,9 @@ try {
   await modal.getByLabel('Имя агента').fill('Саша')
   await modal.getByLabel('Роль').fill('Монтажёр')
   await modal.getByLabel('Системный промпт').fill('Монтируй короткие ролики.')
-  for (const value of ['Капля', 'Небесно-голубой', 'Круглые очки', 'Бабочка', 'Берет']) await click(value)
+  for (const value of ['Изменить аватар', 'Мой персонаж', 'Капсула', 'Небесно-голубой', 'Очки',
+    'Круглые очки', 'Аксессуары', 'Галстук-бабочка', 'Берет', 'Назад']) await click(value)
+  await by('Закрыть', modal).click()
   await by('Создать агента', modal).click()
   await title.filter({ hasText: 'Саша' }).waitFor()
   await page.locator('input[type=file]').setInputFiles({
@@ -78,9 +80,12 @@ try {
   await page.locator('.sent-file').waitFor()
   assert.equal(await contacts.count(), 5)
   await click('Редактировать агента')
-  assert.equal(await by('Берет').getAttribute('aria-pressed'), 'true')
-  assert.equal(await by('Бабочка').getAttribute('aria-pressed'), 'true')
   assert.equal(await modal.getByLabel('Системный промпт').inputValue(), 'Монтируй короткие ролики.')
+  for (const value of ['Изменить аватар', 'Мой персонаж', 'Аксессуары']) await click(value)
+  assert.equal(await by('Берет').getAttribute('aria-pressed'), 'true')
+  assert.equal(await by('Галстук-бабочка').getAttribute('aria-pressed'), 'true')
+  await click('Назад')
+  await by('Закрыть', modal).click()
   await click('Отмена')
   console.log('Presets, custom avatar, file, Markdown and persistence OK')
 

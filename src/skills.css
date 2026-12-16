@@ -6,13 +6,13 @@
 .skill-name { min-width: 0 }
 .skill-name strong { display: block; font-size: 14px; font-weight: 570; line-height: 1.4 }
 .skill-name small { margin-top: 3px; gap: 5px; font-size: 12px; color: var(--dim) }
-.skill-summary:hover small { color: #ebd48b }
+.skill-summary:hover small { color: var(--accent-ink) }
 .skill-name svg { transition: transform .18s ease }
 .skill-summary[aria-expanded=true] .skill-name svg { transform: rotate(180deg) }
-.skill-card[data-active=false] .provider-mark { background: #ffffff06; border-color: var(--line); color: var(--dim) }
+.skill-card[data-active=false] .provider-mark { background: var(--hover); border-color: var(--line); color: var(--dim) }
 .skill-actions .icon-btn { width: 32px; height: 32px }
-.skill-actions .icon-btn:last-child:hover { color: #ff9a91 }
-.skill-rule { white-space: pre-wrap; user-select: text; max-height: 28vh; overflow-y: auto; margin-top: 12px; padding: 12px 3px 1px; border-top: 1px solid var(--line); color: #d3d2c9; font-size: 13px; line-height: 1.65 }
+.skill-actions .icon-btn:last-child:hover { color: var(--error) }
+.skill-rule { white-space: pre-wrap; user-select: text; max-height: 28vh; overflow-y: auto; margin-top: 12px; padding: 12px 3px 1px; border-top: 1px solid var(--line); color: var(--secondary); font-size: 13px; line-height: 1.65 }
 .skill-editor label { display: block }
 .skill-editor label + label { margin-top: 16px }
 .skill-editor textarea { height: clamp(170px, 30vh, 300px) }

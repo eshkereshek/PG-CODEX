@@ -19,7 +19,8 @@ export function WindowControls() {
   </div>
 }
 
-export function Header({ store, onEdit, onSearch, onClear, onNew, onOpenDrawer, drawerOpen }: {
+export function Header({ store, onEdit, onAvatar, onSearch, onClear, onNew, onOpenDrawer, drawerOpen }: {
+  onAvatar: () => void
   store: Store; onEdit: () => void; onSearch: () => void; onClear: () => void; onNew: () => void
   onOpenDrawer?: () => void; drawerOpen: boolean
 }) {
@@ -42,7 +43,9 @@ export function Header({ store, onEdit, onSearch, onClear, onNew, onOpenDrawer, 
     {onOpenDrawer && <IconButton title="Открыть боковое меню" id="open-sidebar" onClick={onOpenDrawer}
       aria-controls="sidebar" aria-expanded={drawerOpen}><Menu size={21}/></IconButton>}
     <div className="chat-identity flex items-center gap-[15px] min-w-0 flex-1">
-      {selected ? <DotsAvatar avatar={selected.avatar} status={status} live size={58}/> :
+      {selected ? <button className="chat-avatar" aria-label="Выбрать аватар" title="Выбрать аватар" onClick={onAvatar}>
+        <DotsAvatar avatar={selected.avatar} status={status} live size={58}/>
+      </button> :
         <div className="gallery">
           {agents.slice(0, 5).map(a => <button key={a.id} onClick={() => select(a.id)} title={a.name} aria-label={`Чат с агентом ${a.name}`}>
             <DotsAvatar avatar={a.avatar} status={statusOf(a.id)} size={42}/>

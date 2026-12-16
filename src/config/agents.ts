@@ -1,21 +1,24 @@
 import teamRules from '../../electron/team.json'
 
 export const shapes = {
-  cloud: 'Облачко', wave: 'Волнистый круг', triangle: 'Скруглённый треугольник',
-  heart: 'Сердце', drop: 'Капля', star: 'Звезда',
+  cloud: 'Облачко', circle: 'Круг', triangle: 'Скруглённый треугольник', capsule: 'Капсула',
+  frog: 'Лягушка', heart: 'Сердце', butterfly: 'Бабочка', pom: 'Ромб с помпоном',
+  wave: 'Печенье', polygon: 'Многоугольник', diamond: 'Скруглённый ромб',
+  bunny: 'Зайка', drop: 'Капля', star: 'Звезда',
 }
 export const colors = {
   orange: 'Оранжевый', yellow: 'Солнечно-жёлтый', violet: 'Розово-фиолетовый',
-  blue: 'Небесно-голубой', mint: 'Мятный', coral: 'Коралловый',
+  blue: 'Синий', sky: 'Небесно-голубой', mint: 'Бирюзовый', coral: 'Коралловый',
   peach: 'Персиковый закат', lilac: 'Сирень', lime: 'Лайм', lagoon: 'Лагуна',
-  berry: 'Малина', pearl: 'Жемчуг',
+  berry: 'Розовый', pearl: 'Белый',
 }
 export const eyes = {
-  shades: 'Солнцезащитные очки', round: 'Круглые очки', monocle: 'Монокль', cute: 'Милые глаза',
+  cute: 'Без очков', round: 'Круглые очки', shades: 'Солнцезащитные очки', monocle: 'Монокль', slim: 'Узкие очки',
 }
 export const expressions = {
-  friendly: 'Дружелюбный', focused: 'Сосредоточенный', happy: 'Весёлый', wink: 'Подмигивающий',
+  friendly: 'Классические овалы', happy: 'Улыбающиеся дуги', wide: 'Круглые глаза', wink: 'Подмигивающий', focused: 'Серьёзный',
 }
+export const textures = { matte: 'Матовая', gloss: 'Глянец', grain: 'Зернистая', gradient: 'Градиент' }
 export const headwear = {
   headphones: 'Наушники', cap: 'Кепка', crown: 'Корона', spark: 'Искра',
 }
@@ -28,6 +31,7 @@ export interface Avatar {
   beret: boolean
   headwear?: keyof typeof headwear
   expression?: keyof typeof expressions
+  texture?: keyof typeof textures
   photo?: string
 }
 
@@ -94,7 +98,7 @@ export const defaultAgents: Agent[] = [
 
 export const isDefault = (id: string) => defaultAgents.some(agent => agent.id === id)
 
-export const freshAvatar: Avatar = { shape: 'star', color: 'mint', eyes: 'cute', bow: false, beret: false }
+export const freshAvatar: Avatar = { shape: 'cloud', color: 'yellow', eyes: 'cute', bow: false, beret: false }
 
 export function countAgents(n: number) {
   const end = n % 10

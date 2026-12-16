@@ -4,13 +4,15 @@ import { Button, Confirm, IconButton, Modal } from './UI'
 import { McpPanel } from './McpPanel'
 import { AgentSettings } from './AgentSettings'
 import { SkillsPanel } from './SkillsPanel'
-import { ArrowLeft, Search, X } from 'lucide-react'
+import { ArrowLeft, Search, Sun, X } from 'lucide-react'
+import { AppearancePanel } from './AppearancePanel'
 import { WindowControls } from './Header'
 import type { Store } from '../services/workspace'
 import type { CliStatus, KeyName, KeyState, Mode } from '../bridge'
 
 const tabs = [
   { id: 'engine', label: 'Движок', Icon: Cpu, terms: 'codex cli режим работы демо chatgpt вход сброс подключение' },
+  { id: 'appearance', label: 'Внешний вид', Icon: Sun, terms: 'оформление тема фон шрифт цвета акцент светлый тёмный' },
   { id: 'agents', label: 'Агенты', Icon: SlidersHorizontal, terms: 'модель скорость папка живой поиск интернет gpt astra sol рассуждения' },
   { id: 'skills', label: 'Навыки', Icon: WandSparkles, terms: 'плагины skills живой текст фильтр' },
   { id: 'mcp', label: 'Коннекторы MCP', Icon: Plug, terms: 'сервер поиск duckduckgo you.com postmypost calendar календарь filesystem' },
@@ -32,7 +34,7 @@ function SettingsMenu({ tab, select, desktop, close }: {
       <input placeholder="Поиск настроек" value={query} aria-label="Поиск настроек"
         onChange={e => search(e.target.value)} onKeyDown={e => {
           if (e.key === 'Escape' && query) { e.preventDefault(); search('') }
-          if (e.key === 'Enter' && matches.length && (desktop || matches[0].id === 'engine')) navigate(matches[0].id)
+          if (e.key === 'Enter' && matches.length && (desktop || ['engine', 'appearance'].includes(matches[0].id))) navigate(matches[0].id)
         }}/>
       {query && <button aria-label="Очистить поиск" onClick={() => search('')}><X size={14}/></button>}
     </div>
@@ -41,7 +43,7 @@ function SettingsMenu({ tab, select, desktop, close }: {
       return !!entries.length && <div key={group} className="settings-group">
         <p>{group}</p>
         {entries.map(({ id, label, Icon }) => <Button key={id} onClick={() => navigate(id)} aria-pressed={tab === id}
-          aria-label={label} title={label} disabled={!desktop && id !== 'engine'}><Icon size={17}/><span>{label}</span></Button>)}
+          aria-label={label} title={label} disabled={!desktop && id !== 'engine' && id !== 'appearance'}><Icon size={17}/><span>{label}</span></Button>)}
       </div>
     })}
     {!matches.length && <p className="hint p-2">Раздел не найден</p>}
@@ -188,18 +190,19 @@ export function Settings({ store, onClose, onReset }: { store: Store; onClose: (
           </Button>}
         </div>}
       </section>}
+      {tab === 'appearance' && <AppearancePanel/>}
       {tab === 'agents' && <AgentSettings onClose={onClose}/>}
       {tab === 'skills' && <SkillsPanel/>}
       {tab === 'mcp' && <McpPanel keys={keys} onKeys={() => select('keys')} refreshKeys={refreshKeys}/>}
       {tab === 'keys' && <ApiKeys keys={keys} update={setKeys}/>}
-      <footer className="form-footer">
+      {tab !== 'appearance' && <footer className="form-footer">
         {tab === 'engine' ? <Button className="delete-agent" onClick={() => setConfirm(true)}>
           <RotateCcw size={15}/>Сбросить данные</Button> : <span className="text-muted mr-auto text-xs">
             {tab === 'agents' || tab === 'skills' ? 'Изменения применяются к новым запросам' : 'Ключи хранятся на этом устройстве'}
           </span>}
         {tab === 'agents' ? <Button type="submit" form="agent-settings" className="primary compact-btn">Готово</Button> :
           <Button className="primary compact-btn" onClick={onClose}>Готово</Button>}
-      </footer>
+      </footer>}
           </div>
         </div>
       </div>

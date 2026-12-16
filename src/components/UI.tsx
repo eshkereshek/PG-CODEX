@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { motion, type HTMLMotionProps } from 'framer-motion'
-import { Check, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 export function Button({ className = '', ...props }: HTMLMotionProps<'button'>) {
   return <motion.button type="button" className={className} whileTap={{ scale: .96 }} {...props}/>
@@ -9,8 +9,8 @@ export function IconButton({ title, className = '', ...props }: HTMLMotionProps<
   return <Button className={`icon-btn ${className}`} title={title} aria-label={title} {...props}/>
 }
 
-export function Modal({ title, children, onClose, wide, page }: {
-  title: string; children: ReactNode; onClose: () => void; wide?: boolean; page?: boolean
+export function Modal({ title, children, onClose, avatar, page }: {
+  title: string; children: ReactNode; onClose: () => void; avatar?: boolean; page?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -22,10 +22,10 @@ export function Modal({ title, children, onClose, wide, page }: {
     <dialog ref={ref} aria-label={title}
       onCancel={e => { e.preventDefault(); onClose() }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
-      className={page ? 'settings-page' : wide ? 'wide' : ''}>
+      className={page ? 'settings-page' : avatar ? 'avatar-dialog' : ''}>
       <motion.div initial={{ opacity: 0, scale: .96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 405, damping: 32 }} className="dialog-content">
-        {!page && <header className="flex items-center justify-between mb-5">
+        {!page && !avatar && <header className="flex items-center justify-between mb-5">
           <h2 className="text-[20px] font-semibold tracking-tight">{title}</h2>
           <IconButton title="Закрыть" onClick={onClose}><X size={20}/></IconButton>
         </header>}
@@ -45,8 +45,4 @@ export function Confirm({ title, text, label, onClose, onConfirm }: {
       <Button className="danger" onClick={onConfirm}>{label}</Button>
     </footer>
   </Modal>
-}
-
-export function CheckMark() {
-  return <span className="check-mark"><Check size={11} strokeWidth={3}/></span>
 }

@@ -8,3 +8,4 @@ The embedded worker was separated into a standalone file and the model
 was repackaged as a tar.gz archive with its original weights.
 
 Inter is distributed under the SIL Open Font License, see Inter-OFL.txt.
+JetBrains Mono is distributed under the SIL Open Font License, see JetBrainsMono-OFL.txt.

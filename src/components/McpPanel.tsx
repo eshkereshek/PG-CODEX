@@ -183,7 +183,7 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
   }
   return <section className="settings-stack">
     <div className="settings-info"><span className="min-w-0 flex-1">
-      <strong className="block font-medium text-[#d8d8d0]">Общая конфигурация Codex CLI</strong>
+      <strong className="block font-medium text-[color:var(--secondary)]">Общая конфигурация Codex CLI</strong>
       <span className="truncate block" title={config?.path}>{config?.path || '~/.codex/config.toml'}</span>
     </span><IconButton title="Обновить список" disabled={busy} onClick={refresh}><RefreshCw className={busy ? 'animate-spin' : ''} size={16}/></IconButton></div>
     {error && <p role="alert" className="settings-error">{error}</p>}
