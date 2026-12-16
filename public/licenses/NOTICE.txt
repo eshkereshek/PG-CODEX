@@ -1,0 +1,10 @@
+Pagrysha Codex
+
+The Russian recognizer includes vosk-browser 0.0.8 by Ciaran O'Reilly
+(https://github.com/ccoreilly/vosk-browser) and the acoustic model
+vosk-model-small-ru-0.22 by Alpha Cephei (https://alphacephei.com/vosk/models).
+Both are provided under Apache License 2.0, see Apache-2.0.txt.
+The embedded worker was separated into a standalone file and the model
+was repackaged as a tar.gz archive with its original weights.
+
+Inter is distributed under the SIL Open Font License, see Inter-OFL.txt.

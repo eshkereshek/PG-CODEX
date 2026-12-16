@@ -1,0 +1,42 @@
+name: Build macOS arm64
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify native Apple Silicon runner
+        run: test "$(uname -m)" = "arm64"
+      - name: Package Apple Silicon
+        run: npx electron-builder --mac --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify arm64 package and disk image
+        run: |
+          app=$(find release -type d -name 'Pagrysha Codex.app' -print -quit)
+          executable=$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = "arm64"
+          hdiutil verify release/*/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pagrysha-Codex-macOS-arm64
+          path: |
+            release/*/*.dmg
+            release/*/*-arm64.zip
+          if-no-files-found: error
+          compression-level: 0

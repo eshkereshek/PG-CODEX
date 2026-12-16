@@ -1,0 +1,139 @@
+/* In a narrow window the title strip stays above the navigation drawer. */
+@media (max-width: 849px) {
+  .shell { --chrome: 34px; --bar: 69px; --content: calc(100% - 32px); padding-top: var(--chrome) }
+  [data-platform=web] .shell { --chrome: 0px }
+  [data-platform=darwin] .shell { --chrome: 42px }
+  .compact-titlebar {
+    position: fixed; inset: 0 0 auto; height: var(--chrome); display: flex; align-items: center;
+    justify-content: space-between; padding-inline: 16px 5px; background: #141412;
+    font-size: 12px; color: #aca99f; font-weight: 550; letter-spacing: -.025em;
+  }
+  [data-platform=darwin] .compact-titlebar { justify-content: center }
+  .compact-titlebar .win-controls { padding: 0; border: 0; margin: 0 }
+  .drawer-shade { position: fixed; inset: var(--chrome) 0 0; z-index: 20; background: #07070599; backdrop-filter: blur(4px) }
+  .shell .sidebar {
+    position: fixed; z-index: 21; inset: var(--chrome) auto 0 0; width: min(330px, 87vw);
+    padding-top: 0; box-shadow: 15px 0 35px #0003; animation: show-drawer .18s ease-out;
+  }
+  .sidebar[data-open=false] { display: none }
+  .sidebar .brand { padding-inline: 16px 13px; font-size: 18px }
+  .sidebar .contact .text-muted { font-size: 12px }
+  .sidebar .contact { gap: 12px }
+  .sidebar .group-button, .sidebar .sidebar-bottom button { font-size: 14px; padding-inline: 14px }
+  .topbar { padding: 0 14px 0 9px }
+  #open-sidebar { margin-right: 7px }
+  .chat-identity { gap: 10px }
+  .chat-identity > .avatar { width: 46px !important; height: 46px !important }
+  .search-row input, .composer textarea, .live-trace, .welcome { min-width: 0 }
+  .live-trace, .trace li { overflow-wrap: anywhere }
+  .sent-file { max-width: 100% }
+  .composer-wrap { padding: 10px 0 17px }
+  .composer-inner { gap: 7px; padding: 7px 8px 7px 12px }
+  .composer-inner .mic { margin-right: 0 }
+  .files { flex-wrap: wrap; max-height: 136px; overflow-y: auto }
+  .files > span { max-width: calc(50% - 4px) }
+  .builder-grid { grid-template-columns: minmax(260px, 42%) minmax(0, 1fr); gap: 20px }
+  .builder-grid > div, .builder-grid fieldset, .settings-stack > *, .dialog-content form { min-width: 0 }
+}
+@keyframes show-drawer {
+  from { transform: translateX(-24px); opacity: .4 }
+}
+
+@media (max-width: 730px) {
+  .builder-grid { display: flex; flex-direction: column; gap: 14px }
+  .builder-grid > div { display: contents }
+  .builder-grid .preview, .builder-grid .photo-pick, .builder-grid .photo-note { order: -2 }
+  .builder-grid label:nth-of-type(-n+2) { order: -1 }
+  .builder-grid label:nth-of-type(3) { order: 1 }
+  .builder-grid .choices { gap: 6px }
+  .builder-grid .choices .option { min-width: 0 }
+  .dialog-content { padding: 16px; max-height: calc(100dvh - 64px) }
+  .dialog-content header { margin-bottom: 15px }
+  .dialog-content h2 { font-size: 18px }
+  .dialog-content .form-footer { flex-wrap: wrap; gap: 8px; padding-top: 14px; margin-top: 16px }
+  .settings-panel .form-footer > span { flex: 1; min-width: 135px }
+  .form-footer .primary, .form-footer .secondary, .form-footer .danger { padding-inline: 14px }
+  dialog.wide { width: min(550px, 94vw) }
+  .settings-main .connector-card { padding: 12px 10px }
+  .settings-main .settings-stack h3 { font-size: 13.5px }
+  .settings-main .form-footer { margin-top: 16px }
+  .settings-panel .form-footer > span { min-width: 105px }
+  .settings-panel .mode-selector:not(.effort) { grid-template-columns: 1fr; gap: 6px }
+  .settings-panel .mode-selector:not(.effort) button { justify-content: flex-start; min-height: 38px }
+  .agent-settings { gap: 15px }
+  .agent-settings .effort { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
+  .agent-settings .effort button { gap: 7px; padding: 8px; font-size: 12px; line-height: 1.4 }
+  .agent-settings select { min-width: 0; text-overflow: ellipsis; padding-inline: 10px 30px }
+  .folder-choice { flex-wrap: wrap; gap: 9px; padding: 10px }
+  .folder-choice .compact-btn { width: 100% }
+  .engine-frame { padding: 13px }
+  .connection-state { flex-wrap: wrap; margin-block: 12px; padding-block: 12px; gap: 9px 16px }
+  .connector-card { padding: 12px 10px }
+  .connector-row { gap: 8px }
+  .connector-row .provider-mark { width: 31px; height: 31px; border-radius: 9px }
+  .connector-row h3, .connector-row p { white-space: normal; overflow-wrap: anywhere }
+  .connector-row h3 { font-size: 13.5px }
+  .connector-row .saved-key { display: flex; margin: 4px 0 0 }
+  .connector-row .compact-btn { padding-inline: 9px }
+  .connector-row .icon-btn { width: 26px }
+  .search-providers { grid-template-columns: 1fr }
+}
+
+@media (max-width: 540px) {
+  .shell { --content: calc(100% - 24px); --row-gap: 16px; --bar: 64px }
+  .topbar { padding-inline: 5px 7px }
+  .topbar h1 { font-size: 15px }
+  .topbar .icon-btn { width: 34px }
+  #open-sidebar { margin-right: 4px }
+  .chat-identity { gap: 7px }
+  .chat-identity > .avatar { width: 40px !important; height: 40px !important }
+  .chat-identity .text-muted { font-size: 11px; gap: 5px }
+  .chat-identity .gallery .avatar { width: 27px !important; height: 27px !important }
+  .gallery button { margin-left: -9px }
+  .gallery button:nth-child(n+5), .gallery > span { display: none }
+  .thread-inner { padding-block: 14px 9px }
+  .date-line { margin-bottom: 16px }
+  .agent-row { gap: 6px }
+  .agent-row > .avatar { width: 32px !important; height: 32px !important }
+  .agent-bubble { max-width: calc(100% - 38px); padding: 12px 13px }
+  .bubble-header { column-gap: 7px; font-size: 13.5px }
+  .bubble-header .trace-toggle { gap: 4px; font-size: 11px }
+  .user-bubble { padding: 11px 13px; gap: 9px }
+  .markdown { font-size: 14px }
+  .quick-actions { gap: 6px; margin-top: 11px }
+  .chip { font-size: 12px; padding-inline: 9px }
+  .composer-inner { gap: 4px }
+  .composer textarea { font-size: 14px }
+  .files > span { gap: 6px; padding: 8px }
+  .file-icon { padding: 6px }
+  .script-card { padding: 12px 35px 12px 12px }
+  .welcome .avatar:not(:only-child) { width: 58px !important; height: 58px !important }
+  .welcome h2 { font-size: 22px }
+  .dialog-content .form-footer .delete-agent { margin-right: auto }
+  .dialog-content .form-footer:has(.delete-agent:nth-last-child(3)) .delete-agent { width: 100%; justify-content: flex-start }
+}
+@media (max-width: 930px) {
+  .settings-body { width: calc(100% - 44px) }
+  .settings-panel .mode-selector button { padding-inline: 5px }
+}
+@media (max-width: 849px) {
+  .settings-panel { grid-template-columns: 61px minmax(0, 1fr) }
+  .settings-tabs { padding-inline: 9px }
+  .settings-group button, .settings-tabs .settings-back { padding-inline: 0; justify-content: center; min-height: 41px }
+  .settings-group button span, .settings-tabs .settings-back span, .settings-group p, .settings-filter { display: none }
+  .settings-group { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--line); gap: 7px }
+  .settings-body { width: calc(100% - 32px); padding-top: 5px }
+  .settings-main .settings-heading { margin-bottom: 22px }
+  .settings-main .settings-heading h2 { font-size: 20px }
+  .settings-main .effort button { font-size: 11.5px; gap: 5px }
+  [data-platform=darwin] .settings-main { padding-top: 5px }
+}
+@media (max-width: 455px) {
+  .settings-panel { grid-template-columns: 53px minmax(0, 1fr) }
+  .settings-tabs { padding-inline: 6px }
+  .settings-main .effort button svg, .settings-main .connector-row > .provider-mark { display: none }
+  .settings-main .effort button { padding-inline: 9px }
+  .settings-main .engine-frame .compact-btn { font-size: 12px; padding-inline: 8px; gap: 5px }
+  .settings-main .settings-info { font-size: 11.5px }
+  .settings-main .folder-choice .provider-mark { display: none }
+}

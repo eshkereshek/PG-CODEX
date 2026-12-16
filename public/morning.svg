@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="208" viewBox="0 0 1000 208" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#b67353"/><stop offset=".43" stop-color="#ffc37b"/><stop offset="1" stop-color="#ffec96"/>
+    </linearGradient>
+    <radialGradient id="haze"><stop stop-color="#fff6ac"/><stop offset=".35" stop-color="#ffdc75" stop-opacity=".85"/><stop offset="1" stop-color="#ffb04e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade"><stop stop-color="#30271f"/><stop offset=".35" stop-color="#36291e"/><stop offset=".66" stop-color="#513327" stop-opacity="0"/></linearGradient>
+    <linearGradient id="near" x2="0" y2="1"><stop stop-color="#694033"/><stop offset="1" stop-color="#2b2221"/></linearGradient>
+    <linearGradient id="water" x2=".15" y2="1"><stop stop-color="#ffe2a1"/><stop offset="1" stop-color="#bb633a"/></linearGradient>
+    <path id="pine" d="M0 0L-1-12L-8-10L-5-14L-8-13L-4-20L-6-18L-3-25L-5-23L-2-29L-3-28L0-39L3-28L2-29L5-23L3-24L6-18L4-20L8-13L5-14L8-10L1-12L1 0Z"/>
+    <g id="wood">
+      <use href="#pine" transform="translate(0 0) scale(.8)"/>
+      <use href="#pine" transform="translate(8 1) scale(.67)"/>
+      <use href="#pine" transform="translate(12 0) scale(1.05)"/>
+      <use href="#pine" transform="translate(19 3) scale(.8)"/>
+      <use href="#pine" transform="translate(26 8) scale(1.44)"/>
+      <use href="#pine" transform="translate(32 1) scale(.72)"/>
+      <use href="#pine" transform="translate(38 2) scale(.85)"/>
+      <use href="#pine" transform="translate(43 6) scale(.63)"/>
+    </g>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1000" height="208" fill="url(#sky)"/>
+  <ellipse cx="716" cy="90" rx="280" ry="188" fill="url(#haze)"/>
+  <path d="M512 56l75-10 29 4 22-4 60 7-64-1-12 5zM731 33l39-7 32 2 22-5 72 8-80 2zM753 67l62-3 65-10 38 14z" fill="#ffefc0" opacity=".25"/>
+  <circle cx="723" cy="80" r="36" fill="#fff7c0"/>
+  <path d="M340 79L458 42 498 66 532 61 581 91 616 82 640 94 660 91 710 117 752 99 770 104 804 86 824 88 879 52 1000 66V194H340" fill="#da8854"/>
+  <path d="M346 108L462 87 531 106 581 99 606 113 636 111 698 137 775 112 824 121 894 99 1000 94V176H346" fill="#ac6041"/>
+  <path d="M400 100Q540 114 591 134T778 138L1000 104V186H400" fill="#e7944f"/>
+  <ellipse cx="723" cy="140" rx="172" ry="64" fill="url(#haze)" opacity=".72"/>
+  <path d="M490 148H989V208H490Z" fill="url(#water)"/>
+  <path d="M686 150h82l-32 4 18 2-36 4 48 2-68 3 35 3-44 4 61 3-52 3 26-4-41-3 36-4-34-4 39-3-41-3 29-3z" fill="#fff6b0" opacity=".85"/>
+  <path d="M1000 25L967 40 941 58 896 78 865 90 834 115 807 124 780 132 739 147H1000" fill="#86452f"/>
+  <path d="M1000 76Q950 96 918 99T834 137L786 155H1000Z" fill="#553127"/>
+  <path d="M232 0H401L452 40 480 48 534 91 559 99 609 133 653 144 713 160H330Z" fill="#733d2b"/>
+  <path d="M230 0H362L481 76 545 106 594 141 665 174H230Z" fill="url(#near)"/>
+  <g fill="#382524">
+    <path d="M320 84L459 91 519 123 593 161 652 187 776 208H317ZM1000 95L938 112 860 155 773 183 717 197 629 208H1000Z"/>
+    <use href="#wood" transform="translate(465 112) rotate(25) scale(1.6)"/>
+    <use href="#wood" transform="translate(517 139) rotate(15) scale(1.2)"/>
+    <use href="#wood" transform="translate(563 161) rotate(22) scale(.96)"/>
+    <use href="#wood" transform="translate(604 174) rotate(24) scale(.6)"/>
+    <use href="#wood" transform="translate(789 183) scale(.55)"/>
+    <use href="#wood" transform="translate(814 178) rotate(-13) scale(.73)"/>
+    <use href="#wood" transform="translate(854 163) rotate(-12) scale(.94)"/>
+    <use href="#wood" transform="translate(894 145) rotate(-13) scale(1.26)"/>
+    <use href="#wood" transform="translate(944 136) scale(1.79)"/>
+  </g>
+  <g fill="#211c1b">
+    <path d="M370 106Q500 124 553 182L639 208H370ZM799 208L1000 119V208Z"/>
+    <use href="#wood" transform="translate(436 152) scale(2)"/>
+    <use href="#wood" transform="translate(510 192) scale(1.4)"/>
+    <use href="#wood" transform="translate(847 210) scale(1.15)"/>
+    <use href="#wood" transform="translate(899 194) scale(1.65)"/>
+    <use href="#wood" transform="translate(968 177) scale(2.4)"/>
+  </g>
+  <path d="M607 51q8-2 14 4q2-9 12-10M645 34q5-1 10 3q2-6 7-7M633 67q6-1 9 2q2-5 7-5" fill="none" stroke="#67422e" stroke-width="2.3" stroke-linecap="round"/>
+  <rect width="1000" height="208" fill="url(#fade)"/>
+  <rect width="1000" height="208" opacity=".115" filter="url(#grain)" style="mix-blend-mode:overlay"/>
+</svg>

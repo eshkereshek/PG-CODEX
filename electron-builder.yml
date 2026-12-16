@@ -1,0 +1,36 @@
+appId: studio.pagrysha.codex
+productName: Pagrysha Codex
+directories:
+  output: 'release/${version}'
+  buildResources: build
+files:
+  - dist/**/*
+  - electron/*.cjs
+  - electron/team.json
+  - electron/briefing.json
+  - package.json
+asar: true
+artifactName: 'Pagrysha-Codex-${version}-${os}-${arch}.${ext}'
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.png
+  # Apply an ad-hoc signature for arm64 without a Developer ID certificate.
+  identity: '-'
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Голосовой ввод сообщений на русском языке.
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  installerLanguages: [ru_RU, en_US]
