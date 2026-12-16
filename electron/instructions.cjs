@@ -33,7 +33,7 @@ async function syncInstructions({ cwd, skills }) {
     first === text.lastIndexOf(start) && last === text.lastIndexOf(end)),
   'Проверьте границы раздела навыков Pagrysha в AGENTS.md.')
   const active = skillText(skills)
-  const block = [start, '## Навыки Pagrysha', active || 'Дополнительные навыки выключены.', end]
+  const block = [start, 'Для новостей в первую очередь проверяй российские первоисточники и указывай прямые ссылки.', '## Навыки Pagrysha', active || 'Дополнительные навыки выключены.', end]
     .join('\n\n').replace(/\r?\n/g, eol)
   const updated = first >= 0
     ? text.slice(0, first) + block + text.slice(last + end.length)

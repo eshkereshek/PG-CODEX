@@ -4,7 +4,8 @@ export type SkillEdit = { op: 'toggle'; id: string; enabled: boolean } |
   { op: 'save'; id?: string; name: string; text: string } | { op: 'delete'; id: string }
 export type FileCategory = 'documents' | 'sheets' | 'media' | 'any'
 export type Attachment = { name: string; size: number; path?: string; text?: string }
-export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent'
+export type CodexModel = { id: string; label: string; efforts: Effort[] }
+export type Effort = 'none' | 'minimal' | 'ultra' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent'
 export type AgentPreferences = { cwd: string; defaultFolder: string; model: string; effort: Effort; liveSearch: boolean }
 export type KeyName = 'openai' | 'tavily' | 'brave' | 'postmypost'
 export type KeyState = Record<KeyName, boolean>
@@ -36,7 +37,9 @@ export type TraceEvent = { id: string; step: string; elapsed: number; agentId?: 
 export type SearchProvider = 'fetch' | 'tavily' | 'brave'
 export type Server = {
   name: string
-  kind: 'files' | 'calendar' | 'web' | 'ddg' | 'you' | 'postmypost' | 'custom' | 'external'
+  saved?: string[]
+  identifiers?: Record<string, string>
+  kind: 'social' | 'yandex' | 'files' | 'calendar' | 'web' | 'ddg' | 'you' | 'postmypost' | 'custom' | 'external'
   enabled: boolean
   folder?: string
   credentials?: string
@@ -47,12 +50,18 @@ export type Server = {
   variables?: string[]
 }
 export type ServerEdit =
-  | { op: 'save'; server: Server; env?: Record<string, string | null>; create?: boolean; apiKey?: string }
+  | { op: 'save'; server: Server; env?: Record<string, string | null>; create?: boolean; analytics?: Record<string, string | null>; apiKey?: string }
   | { op: 'toggle'; name: string; enabled: boolean }
   | { op: 'remove'; name: string }
 export type ConfigView = { path: string; revision: string; servers: Server[]; cwd: string }
 export type IPCResult<T> = { ok: true; data: T } | { ok: false; error: string }
+export type Release = { current: string; tag?: string; available: boolean; ready?: boolean; notes?: string; note?: string }
 export interface Desktop {
+  updates: {
+    version(): Promise<string>
+    check(): Promise<Release>
+    install(tag: string): Promise<string>
+  }
   skills: {
     read(): Promise<TextSkill[]>
     edit(patch: SkillEdit): Promise<TextSkill[]>
@@ -72,6 +81,7 @@ export interface Desktop {
   control: (action: 'minimize' | 'maximize' | 'close') => void
   onMaximized: (fn: (value: boolean) => void) => () => void
   codex: {
+    models(): Promise<CodexModel[]>
     status(): Promise<CliStatus>
     login(): Promise<CliStatus>
     chat(request: ChatPayload): Promise<ChatResult>
@@ -79,6 +89,7 @@ export interface Desktop {
     onProgress(listener: (event: TraceEvent) => void): () => void
   }
   connectors: {
+    collect(): Promise<{ sources?: Record<string, Record<string, unknown>>; hints: string[]; collected_at?: string }>
     read(): Promise<ConfigView>
     edit(revision: string, patch: ServerEdit): Promise<ConfigView>
     choose(kind: 'file' | 'folder'): Promise<string | null>

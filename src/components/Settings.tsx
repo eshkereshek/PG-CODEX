@@ -1,3 +1,4 @@
+import { UpdatePanel, type UpdateState } from './Updates'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, CircleCheck, Cpu, KeyRound, LoaderCircle, LockKeyhole, LogIn, Plug, RefreshCw, RotateCcw, SlidersHorizontal, Terminal, Trash2, WandSparkles } from 'lucide-react'
 import { Button, Confirm, IconButton, Modal } from './UI'
@@ -11,11 +12,11 @@ import type { Store } from '../services/workspace'
 import type { CliStatus, KeyName, KeyState, Mode } from '../bridge'
 
 const tabs = [
-  { id: 'engine', label: 'Движок', Icon: Cpu, terms: 'codex cli режим работы демо chatgpt вход сброс подключение' },
+  { id: 'engine', label: 'Движок', Icon: Cpu, terms: 'codex cli обновления версия режим работы демо chatgpt вход сброс подключение' },
   { id: 'appearance', label: 'Внешний вид', Icon: Sun, terms: 'оформление тема фон шрифт цвета акцент светлый тёмный' },
   { id: 'agents', label: 'Агенты', Icon: SlidersHorizontal, terms: 'модель скорость папка живой поиск интернет gpt astra sol рассуждения' },
   { id: 'skills', label: 'Навыки', Icon: WandSparkles, terms: 'плагины skills живой текст фильтр' },
-  { id: 'mcp', label: 'Коннекторы MCP', Icon: Plug, terms: 'сервер поиск duckduckgo you.com postmypost calendar календарь filesystem' },
+  { id: 'mcp', label: 'Коннекторы MCP', Icon: Plug, terms: 'аналитика яндекс директ соцсети вк telegram instagram youtube сервер поиск duckduckgo you.com postmypost calendar календарь filesystem' },
   { id: 'keys', label: 'API-ключи', Icon: KeyRound, terms: 'openai tavily brave postmypost токен' },
 ] as const
 
@@ -107,7 +108,7 @@ function ApiKeys({ keys, update }: { keys?: KeyState; update: (data: KeyState) =
   </section>
 }
 
-export function Settings({ store, onClose, onReset }: { store: Store; onClose: () => void; onReset: () => void }) {
+export function Settings({ store, onClose, onReset, updates }: { updates: UpdateState; store: Store; onClose: () => void; onReset: () => void }) {
   const [tab, select] = useState<typeof tabs[number]['id']>('engine')
   const [confirm, setConfirm] = useState(false)
   const [status, setStatus] = useState<CliStatus>()
@@ -189,6 +190,7 @@ export function Settings({ store, onClose, onReset }: { store: Store; onClose: (
             {pending ? <LoaderCircle size={16} className="animate-spin"/> : <LogIn size={16}/>}Войти через ChatGPT Plus<ArrowUpRight size={14}/>
           </Button>}
         </div>}
+        {cli && <UpdatePanel state={updates}/>}
       </section>}
       {tab === 'appearance' && <AppearancePanel/>}
       {tab === 'agents' && <AgentSettings onClose={onClose}/>}

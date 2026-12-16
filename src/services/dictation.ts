@@ -25,6 +25,7 @@ function getModel(): Promise<Model> {
 }
 
 interface Callbacks {
+  level: (value: number) => void
   ready: () => void
   change: (text: string) => void
   end: (error?: string) => void
@@ -46,44 +47,80 @@ export function startDictation(callbacks: Callbacks) {
   const permissions = 'Нет доступа к микрофону. Проверьте разрешения в настройках системы.'
   async function local() {
     try {
-      const model = await getModel()
-      if (finished) return
-      const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 }, video: false })
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: { ideal: 1 }, autoGainControl: true, noiseSuppression: true },
+      })
       const closeTracks = () => media.getTracks().forEach(track => track.stop())
       if (finished) return closeTracks()
       stopAudio = closeTracks
-      const context = new AudioContext({ sampleRate: 16000 })
-      stopAudio = () => { closeTracks(); void context.close() }
+      // Use the device clock (often 44.1/48 kHz on macOS), resample in the worklet.
+      const context = new AudioContext()
+      let pending: Float32Array[] = []
+      let accept: ((data: Float32Array) => void) | undefined
+      let stopping = false, peak = 0, partial = ''
+      const source = context.createMediaStreamSource(media)
+      stopAudio = () => { source.disconnect(); closeTracks(); void context.close(); pending = [] }
+      media.getAudioTracks()[0].onended = () => finish('Микрофон отключён.')
       await context.audioWorklet.addModule('./microphone.js')
       if (finished) return
-      const rec = new model.KaldiRecognizer(context.sampleRate)
+      const processor = new AudioWorkletNode(context, 'microphone', { channelCount: 1, channelCountMode: 'explicit' })
+      processor.onprocessorerror = () => finish('Ошибка обработки звука. Подключите микрофон заново.')
+      processor.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+        if (finished || stopping) return
+        let strength = 0
+        for (const sample of data) strength = Math.max(strength, Math.abs(sample))
+        peak = Math.max(peak, strength)
+        callbacks.level(Math.min(1, strength * 9))
+        if (accept) accept(data)
+        else if (pending.length < 750) pending.push(data)
+      }
+      source.connect(processor).connect(context.destination)
+      await context.resume()
+      if (finished) return
+      callbacks.ready()
+      let requested = false
+      finalize = () => { requested = true; closeTracks() }
+      const model = await getModel()
+      if (finished) return
+      const rec = new model.KaldiRecognizer(16000)
       release = () => rec.remove()
-      const processor = new AudioWorkletNode(context, 'microphone')
-      let stopping = false
+      function display() { callbacks.change([text, partial].filter(Boolean).join(' ')) }
+      function done() {
+        finish(text || partial ? undefined : peak < .001
+          ? 'Нет сигнала. Проверьте выбранный в системе микрофон и его громкость.'
+          : 'Речь не распознана. Попробуйте сказать фразу ближе к микрофону.')
+      }
       rec.on('partialresult', event => {
-        if (event.event === 'partialresult' && !finished && !stopping) {
-          callbacks.change([text, event.result.partial].filter(Boolean).join(' '))
-        }
+        if (event.event !== 'partialresult' || finished || !event.result.partial) return
+        partial = event.result.partial
+        display()
       })
       rec.on('result', event => {
         if (event.event !== 'result' || finished) return
-        text = [text, event.result.text].filter(Boolean).join(' ')
-        if (text) callbacks.change(text)
-        if (stopping) finish()
+        if (event.result.text) {
+          text = [text, event.result.text].filter(Boolean).join(' ')
+          partial = ''
+          display()
+        }
+        if (stopping) {
+          // A queued utterance may finish just before the worker emits the final tail.
+          clearTimeout(settle)
+          settle = setTimeout(done, 180)
+        }
       })
       rec.on('error', () => finish('Не удалось распознать речь. Повторите запись.'))
-      processor.port.onmessage = event => {
-        if (!finished && !stopping) rec.acceptWaveformFloat(event.data, context.sampleRate)
-      }
-      context.createMediaStreamSource(media).connect(processor).connect(context.destination)
+      let settle: ReturnType<typeof setTimeout> | undefined
+      accept = data => rec.acceptWaveformFloat(data, 16000)
+      pending.forEach(accept)
+      pending = []
       finalize = () => {
+        if (stopping) return
         stopping = true
         closeTracks()
         rec.retrieveFinalResult()
-        setTimeout(() => finish(), 1400)
+        setTimeout(done, 5000)
       }
-      await context.resume()
-      if (!finished) callbacks.ready()
+      if (requested) finalize()
     } catch (error) {
       finish(error instanceof DOMException && error.name === 'NotAllowedError' ? permissions :
         error instanceof DOMException && error.name === 'NotFoundError' ? 'Микрофон не найден.' :

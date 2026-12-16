@@ -28,3 +28,7 @@ client_secret*.json
 *.sqlite*
 *.session
 .npmrc
+
+analytics_latest.json
+__pycache__/
+*.pyc

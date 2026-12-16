@@ -1,3 +1,4 @@
+const analytics = require('./analytics.cjs')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
@@ -6,6 +7,7 @@ const { parseTOML } = require('toml-eslint-parser')
 const { check, UserError, readOptional, atomicWrite } = require('./storage.cjs')
 
 const presets = {
+  yandex: 'pagrysha_yandex', social: 'pagrysha_social',
   files: 'pagrysha_filesystem', calendar: 'pagrysha_calendar', web: 'pagrysha_web',
   ddg: 'pagrysha_ddg', you: 'pagrysha_you', postmypost: 'pagrysha_postmypost',
 }
@@ -54,11 +56,12 @@ function publicServer(doc, name) {
   const base = { name, enabled: value.enabled !== false }
   const header = tablesFor(doc, name).find(t => t.resolvedKey.length === 2)
   const line = header && doc.text.slice(header.range[0]).split(/\r?\n/, 1)[0]
-  const kind = line?.match(/# Pagrysha (files|calendar|web|ddg|you|postmypost|custom)\s*$/)?.[1]
+  const kind = line?.match(/# Pagrysha (files|calendar|web|ddg|you|postmypost|yandex|social|custom)\s*$/)?.[1]
   // Never send existing private commands, arguments or env values to the window.
   if (!kind || (kind !== 'custom' && presets[kind] !== name)) return { ...base, kind: 'external' }
   if (kind === 'postmypost') return value.url === posting.url && value.bearer_token_env_var === posting.bearer_token_env_var
     ? { ...base, kind } : { ...base, kind: 'external' }
+  if (Object.hasOwn(analytics.fields, kind)) return { ...base, kind }
   if (Object.hasOwn(freeSearch, kind)) return { ...base, kind }
   if (kind === 'files') return { ...base, kind, folder: value.args?.at(-1) || '' }
   if (kind === 'calendar') return {
@@ -78,6 +81,10 @@ function serialize(server, env) {
   check(kind === 'custom' ? !Object.values(presets).includes(name) : presets[kind] === name)
   let fields
   switch (kind) {
+    case 'social':
+    case 'yandex':
+      fields = env
+      break
     case 'files':
       check(localPath(server.folder), 'Выберите папку базы знаний.')
       fields = {
@@ -201,7 +208,18 @@ class Connectors {
     const view = { path: this.file, revision: digest(raw || ''), servers: Object.keys(doc.servers).map(name => publicServer(doc, name)) }
     return { raw, doc, view }
   }
-  async read() { return (await this.snapshot()).view }
+  async read() {
+    const { view } = await this.snapshot()
+    const managed = view.servers.filter(s => Object.hasOwn(analytics.fields, s.kind))
+    if (managed.length) {
+      const { data } = await this.vault.read()
+      for (const s of managed) {
+        s.saved = analytics.fields[s.kind].filter(k => data.analytics?.[k])
+        s.identifiers = Object.fromEntries(s.saved.filter(k => !/TOKEN|KEY/.test(k)).map(k => [k, data.analytics[k]]))
+      }
+    }
+    return view
+  }
   async syncFolder(cwd) {
     const config = await this.read()
     const files = config.servers.find(s => s.kind === 'files')
@@ -227,6 +245,11 @@ class Connectors {
     }
     let vaultEntry
     let env = {}
+    if (Object.hasOwn(analytics.fields, target.kind)) {
+      vaultEntry = await this.vault.read()
+      analytics.edit(vaultEntry, target.kind, patch.analytics, enable)
+      env = analytics.server(target.kind, this.vault)
+    }
     if (target.kind === 'postmypost') {
       if (patch.op === 'save' && patch.apiKey !== undefined) {
         check(typeof patch.apiKey === 'string' && patch.apiKey.trim() && patch.apiKey.length < 8192 &&

@@ -1,6 +1,7 @@
 import teamRules from '../../electron/team.json'
 
 export const shapes = {
+  leaf: 'Лист', planet: 'Орбита', ghost: 'Привидение', shell: 'Ракушка', gem: 'Кристалл',
   cloud: 'Облачко', circle: 'Круг', triangle: 'Скруглённый треугольник', capsule: 'Капсула',
   frog: 'Лягушка', heart: 'Сердце', butterfly: 'Бабочка', pom: 'Ромб с помпоном',
   wave: 'Печенье', polygon: 'Многоугольник', diamond: 'Скруглённый ромб',

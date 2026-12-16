@@ -305,3 +305,6 @@ dialog::backdrop { background: #090906a6; backdrop-filter: blur(7px); animation:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0s !important }
 }
+
+.voice-level { display: flex; align-items: center; gap: 3px; height: 44px }
+.voice-level i { width: 3px; border-radius: 6px; background: var(--accent-ink); transition: height .06s }

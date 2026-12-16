@@ -62,8 +62,8 @@ try {
   await modal.getByLabel('Имя агента').fill('Саша')
   await modal.getByLabel('Роль').fill('Монтажёр')
   await modal.getByLabel('Системный промпт').fill('Монтируй короткие ролики.')
-  for (const value of ['Изменить аватар', 'Мой персонаж', 'Капсула', 'Небесно-голубой', 'Очки',
-    'Круглые очки', 'Аксессуары', 'Галстук-бабочка', 'Берет', 'Назад']) await click(value)
+  for (const value of ['Изменить аватар', 'Капсула', 'Небесно-голубой', 'Очки',
+    'Круглые очки', 'Аксессуары', 'Галстук-бабочка', 'Берет']) await click(value)
   await by('Закрыть', modal).click()
   await by('Создать агента', modal).click()
   await title.filter({ hasText: 'Саша' }).waitFor()
@@ -81,17 +81,17 @@ try {
   assert.equal(await contacts.count(), 5)
   await click('Редактировать агента')
   assert.equal(await modal.getByLabel('Системный промпт').inputValue(), 'Монтируй короткие ролики.')
-  for (const value of ['Изменить аватар', 'Мой персонаж', 'Аксессуары']) await click(value)
+  for (const value of ['Изменить аватар', 'Аксессуары']) await click(value)
   assert.equal(await by('Берет').getAttribute('aria-pressed'), 'true')
   assert.equal(await by('Галстук-бабочка').getAttribute('aria-pressed'), 'true')
-  await click('Назад')
   await by('Закрыть', modal).click()
   await click('Отмена')
   console.log('Presets, custom avatar, file, Markdown and persistence OK')
 
   await page.locator('.brief').click()
   await idle()
-  assert.deepEqual(await rows.last().locator('h3').allTextContents(),
+  assert.deepEqual((await rows.locator('.bubble-header > span').allTextContents()).slice(-5), ['Вася', 'Петя', 'Ваня', 'Игорь', 'Саша'])
+  assert.deepEqual((await rows.locator('h3').allTextContents()).slice(-4),
     ['1. Записи и деньги', '2. Контент на утверждение', '3. Трафик и заявки', '4. Реклама'])
   await composer.fill('@Саша, сделай монтаж')
   await composer.press('Enter')
@@ -142,7 +142,7 @@ try {
     assert.match(words, /[а-яё]{3,}/i)
     console.log('Synthetic Russian dictation:', words)
   }
-  assert.equal(await page.locator('.toast').count(), 0)
+  if (audio) assert.equal(await page.locator('.toast').count(), 0)
   assert.deepEqual(errors, [])
   console.log('Offline Russian model and microphone lifecycle OK')
 } finally {

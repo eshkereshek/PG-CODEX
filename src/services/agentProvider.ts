@@ -1,4 +1,4 @@
-import { isDefault, type Agent, type AgentStatus } from '../config/agents'
+import type { Agent, AgentStatus } from '../config/agents'
 import type { Attachment, ChatPayload, Mode } from '../bridge'
 import { fallbackAgent, mentioned } from './routing'
 import briefingSections from '../../electron/briefing.json'
@@ -117,11 +117,14 @@ function compose(agent: Agent, request: Request, index: number): Reply {
   const handoff = next ? ` ${next.name}, передаю тебе.` : ''
   const travel = /мальдив|путешеств|поездк|отпуск/.test(text)
   const topic = excerpt(input.text || input.files?.[0]?.name || 'задача')
-  if (action === 'brief') return {
-    text: briefingSections.map(({ title, demo }, i) => `### ${i+1}. ${title}\n\n${demo}`).join('\n\n'),
-    trace: ['Демонстрационные данные', 'Собраны четыре раздела брифинга'], actions: [],
+  if (action === 'brief') {
+    const section = briefingSections.find(item => item.id === agent.id)
+    return {
+      text: section ? '### ' + (index + 1) + '. ' + section.title + '\n\n' + section.demo :
+        'Моя роль — ' + agent.role + '. Для утренней сводки жду материалы по моей части.',
+      trace: ['Демонстрационные данные'], actions: [],
+    }
   }
-
   if ((!request.team || index === 0) && input.files?.length) {
     const file = input.files[0]
     const preview = file.text ? `Начало файла — «${excerpt(file.text, 110)}».` : 'В деморежиме доступно только описание этого файла.'
@@ -209,7 +212,10 @@ function pause(ms: number, signal: AbortSignal) {
 }
 
 function selectParticipants({ input, participants, team, action }: Request, demo: boolean) {
-  if (team && action === 'brief') return { participants: participants.filter(a => demo ? a.id === 'vasya' : isDefault(a.id)) }
+  if (team && action === 'brief') return { participants: [
+    ...briefingSections.flatMap(s => participants.filter(a => a.id === s.id)),
+    ...participants.filter(a => !briefingSections.some(s => s.id === a.id)),
+  ] }
   if (!team || participants.length === 1) return { participants }
   const explicit = mentioned(participants, input.text)
   if (explicit.length) return { participants: explicit }
@@ -221,6 +227,11 @@ export class MockAgentProvider implements IAgentProvider {
   async run(request: Request, emit: (event: Event) => void, signal: AbortSignal) {
     const { participants } = selectParticipants(request, true)
     request = { ...request, participants, team: participants.length > 1 }
+    if (request.action === 'brief') {
+      signal.throwIfAborted()
+      participants.forEach((a, i) => emit({ type: 'message', message: messageFrom(a, compose(a, request, i), '0.0') }))
+      return
+    }
     for (const [index, agent] of request.participants.entries()) {
       signal.throwIfAborted()
       const start = performance.now()

@@ -1,4 +1,11 @@
 appId: studio.pagrysha.codex
+publish:
+  provider: github
+  owner: eshkereshek
+  repo: PG-CODEX
+extraResources:
+  - from: scripts/fetch_analytics.py
+    to: scripts/fetch_analytics.py
 productName: Pagrysha Codex
 directories:
   output: 'release/${version}'

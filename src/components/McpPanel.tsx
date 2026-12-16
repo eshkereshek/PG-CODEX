@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Cable, ChevronRight, FileSearch, FolderOpen, Globe2, KeyRound, Plus, RefreshCw, Search, Send, Trash2, X } from 'lucide-react'
+import { ChartNoAxesCombined, Users, CalendarDays, Cable, ChevronRight, FileSearch, FolderOpen, Globe2, KeyRound, Plus, RefreshCw, Search, Send, Trash2, X } from 'lucide-react'
 import type { ConfigView, KeyState, Server, ServerEdit } from '../bridge'
 import { Button, Confirm, IconButton, Modal } from './UI'
 
+const analyticsFields = {
+  yandex: [['YANDEX_DIRECT_TOKEN', 'OAuth-токен'], ['YANDEX_CLIENT_LOGIN', 'Логин клиента агентства, если нужен']],
+  social: [
+    ['VK_TOKEN', 'Токен сообщества ВК'], ['VK_GROUP_ID', 'ID сообщества ВК'],
+    ['TG_BOT_TOKEN', 'Токен Telegram-бота'], ['TG_CHANNEL_ID', 'ID канала или @имя'],
+    ['IG_USERNAME', 'Публичный ник Instagram'], ['YT_CHANNEL_ID', 'ID канала YouTube (UC…)'],
+    ['YT_API_KEY', 'Ключ YouTube Data API, если есть'],
+  ],
+}
+
 const presets: Server[] = [
+  { name: 'pagrysha_yandex', kind: 'yandex', enabled: false },
+  { name: 'pagrysha_social', kind: 'social', enabled: false },
   { name: 'pagrysha_filesystem', kind: 'files', enabled: false },
   { name: 'pagrysha_postmypost', kind: 'postmypost', enabled: false },
   { name: 'pagrysha_calendar', kind: 'calendar', enabled: false },
@@ -12,6 +24,8 @@ const presets: Server[] = [
   { name: 'pagrysha_web', kind: 'web', enabled: false, search: 'fetch' },
 ]
 const info = {
+  yandex: { title: 'Яндекс.Директ', hint: 'Расход, показы, клики и конверсии за вчера', Icon: ChartNoAxesCombined },
+  social: { title: 'Соцсети', hint: 'ВК, Telegram, Instagram и YouTube · бесплатная аналитика', Icon: Users },
   files: { title: 'Filesystem', hint: 'Рабочая папка агентов · только чтение', Icon: FolderOpen },
   postmypost: { title: 'Postmypost MCP', hint: 'Автопостинг и аналитика · нужен API Key', Icon: Send },
   calendar: { title: 'Google Calendar', hint: 'Расписание и события · требуется credentials.json', Icon: CalendarDays },
@@ -34,6 +48,7 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
   close: () => void; keys?: KeyState; onKeys: () => void
 }) {
   const [form, set] = useState(initial)
+  const [analytics, setAnalytics] = useState<Record<string, string | null>>({})
   const [args, updateArgs] = useState(initial.args?.join('\n') || '')
   const [apiKey, setApiKey] = useState('')
   const [values, updateValues] = useState((initial.variables || []).map(key => ({ key, value: '', saved: true })))
@@ -50,7 +65,9 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
     setWaiting(true)
     try {
       if (remove) await save({ op: 'remove', name: initial.name })
-      else if (kind === 'postmypost') {
+      else if (kind === 'social' || kind === 'yandex') {
+        await save({ op: 'save', server: form, create: !existing, analytics })
+      } else if (kind === 'postmypost') {
         await save({ op: 'save', server: form, create: !existing, ...(apiKey.trim() && { apiKey: apiKey.trim() }) })
       } else {
         const env: Record<string, string | null> = {}
@@ -86,6 +103,25 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
   }
   return <Modal title={title} onClose={close}>
     <form className="connector-editor" onSubmit={e => { e.preventDefault(); void submit() }}>
+      {(kind === 'social' || kind === 'yandex') && <>
+        <p className="hint">{kind === 'social'
+          ? 'Заполните только нужные сети. Для ВК и Telegram нужны токен и ID. Данные Instagram зависят от публичного доступа. Для YouTube без ключа доступна только лента видео.'
+          : 'Используйте OAuth-токен с доступом к отчётам Директа. Логин клиента нужен для агентского кабинета.'}</p>
+        {analyticsFields[kind].map(([key, title]) => {
+          const secret = /TOKEN|KEY/.test(key)
+          const saved = initial.saved?.includes(key)
+          const value = analytics[key] === null ? '' : analytics[key] ?? initial.identifiers?.[key] ?? ''
+          return <label key={key}>{title}
+            <span className="file-entry">
+              <input aria-label={key} type={secret ? 'password' : 'text'} autoComplete="off" maxLength={2048}
+                placeholder={analytics[key] === null ? 'Будет удалено' : saved ? 'Сохранено · введите для замены' : key}
+                value={value} onChange={e => setAnalytics({ ...analytics, [key]: e.target.value || null })}/>
+              {saved && <IconButton title={'Удалить ' + key} onClick={() => setAnalytics({ ...analytics, [key]: null })}><X size={15}/></IconButton>}
+            </span>
+          </label>
+        })}
+        <p className="hint">Токены шифруются на этом устройстве. Статистика обновляется перед брифингом и по запросу. Для сбора нужен Python 3.9 или новее.</p>
+      </>}
       {kind === 'postmypost' && <>
         <label>Postmypost API Key
           <input type="password" aria-label="Postmypost API Key" autoComplete="new-password" maxLength={8192}
@@ -150,6 +186,19 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
 export function McpPanel({ keys, onKeys, refreshKeys }: {
   keys?: KeyState; onKeys: () => void; refreshKeys: () => Promise<void>
 }) {
+  const [summary, setSummary] = useState('')
+  async function collect() {
+    setBusy(true)
+    setSummary('')
+    setError('')
+    try {
+      const data = await api().collect()
+      setSummary(data.sources ? 'Обновлён analytics_latest.json\n' + Object.entries(data.sources).map(([name, row]) =>
+        name + ' · ' + (row.status || (Array.isArray(row.missing) ? 'заполните ' + row.missing.join(', ') : 'получены данные'))
+      ).join('\n') : 'Включите Яндекс.Директ или Соцсети. Данные Postmypost доступны в чате.')
+    } catch (e) { setError((e as Error).message) }
+    finally { setBusy(false) }
+  }
   const [config, setConfig] = useState<ConfigView>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -173,6 +222,7 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
   const rows = [...presets.map(preset => lookup(preset.name) || preset),
     ...config?.servers.filter(server => !presets.some(p => p.name === server.name)) || []]
   function toggle(server: Server) {
+    if ((server.kind === 'yandex' || server.kind === 'social') && !server.enabled && !server.saved?.length) return edit({ ...server, enabled: true })
     if (server.kind === 'postmypost' && !server.enabled && !keys?.postmypost) return edit({ ...server, enabled: true })
     let patch: ServerEdit = { op: 'toggle', name: server.name, enabled: !server.enabled }
     if (!lookup(server.name)) {
@@ -187,6 +237,11 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
       <span className="truncate block" title={config?.path}>{config?.path || '~/.codex/config.toml'}</span>
     </span><IconButton title="Обновить список" disabled={busy} onClick={refresh}><RefreshCw className={busy ? 'animate-spin' : ''} size={16}/></IconButton></div>
     {error && <p role="alert" className="settings-error">{error}</p>}
+    <div className="flex items-center justify-between gap-2">
+      <h3>Автосбор аналитики</h3>
+      <Button className="secondary compact-btn" disabled={!config || busy} onClick={() => void collect()}>Собрать сейчас</Button>
+    </div>
+    {summary && <p role="status" className="hint whitespace-pre-wrap break-words">{summary}</p>}
     {rows.map(server => {
       const { Icon, title, hint } = info[server.kind]
       const name = title || server.name

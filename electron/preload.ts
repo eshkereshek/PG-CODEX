@@ -14,6 +14,11 @@ function listen<T>(channel: string, callback: (value: T) => void) {
 }
 
 const desktop: Desktop = {
+  updates: {
+    version: () => invoke('updates:version'),
+    check: () => invoke('updates:check'),
+    install: tag => invoke('updates:install', tag),
+  },
   skills: {
     read: () => invoke('skills:read'),
     edit: patch => invoke('skills:edit', patch),
@@ -33,6 +38,7 @@ const desktop: Desktop = {
   control: action => ipcRenderer.send('window-action', action),
   onMaximized: callback => listen('maximized', callback),
   codex: {
+    models: () => invoke('codex:models'),
     status: () => invoke('codex:status'),
     login: () => invoke('codex:login'),
     chat: request => invoke('codex:chat', request),
@@ -40,6 +46,7 @@ const desktop: Desktop = {
     onProgress: callback => listen('codex:progress', callback),
   },
   connectors: {
+    collect: () => invoke('analytics:collect'),
     read: () => invoke('mcp:list'),
     edit: (revision, patch) => invoke('mcp:edit', revision, patch),
     choose: kind => invoke('mcp:choose', kind),

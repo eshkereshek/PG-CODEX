@@ -17,6 +17,7 @@ export function Composer({ store, draft, change, onSend, hidden }: {
   const input = useRef<HTMLTextAreaElement>(null)
   const session = useRef<ReturnType<typeof startDictation>>()
   const [voice, setVoice] = useState<'idle' | 'loading' | 'recording'>('idle')
+  const [volume, level] = useState(0)
   const [reading, setReading] = useState(false)
   const mounted = useRef(true)
   const busy = !!working[current]
@@ -71,8 +72,10 @@ export function Composer({ store, draft, change, onSend, hidden }: {
   function toggleVoice() {
     if (voice !== 'idle') return session.current?.stop()
     const prefix = text.trimEnd()
+    level(0)
     setVoice('loading')
     session.current = startDictation({
+      level,
       ready: () => setVoice('recording'),
       change: value => change({ text: [prefix, value].filter(Boolean).join(' '), files }),
       end: error => {
@@ -108,6 +111,9 @@ export function Composer({ store, draft, change, onSend, hidden }: {
               submit()
             }
           }}/>
+        {voice === 'recording' && <span className="voice-level" title="Уровень микрофона">
+          {[.55, 1, .75].map(k => <i key={k} style={{ height: 3 + volume * k * 23 }}/>)}
+        </span>}
         <IconButton title={voice === 'idle' ? 'Голосовой ввод' : 'Завершить диктовку'} disabled={reading}
           className={`mic ${voice}`} onClick={toggleVoice}>
           {voice === 'loading' ? <LoaderCircle className="animate-spin" size={20}/> : <Mic size={21}/>}

@@ -9,6 +9,7 @@ const { Preferences } = require('./preferences.cjs')
 function registerIPC(entry) {
   const root = app.getPath('userData')
   const home = process.env.CODEX_HOME || path.join(app.getPath('home'), '.codex')
+  const updates = new (require('./updates.cjs').Updates)(app, shell)
   const vault = new Vault(root, safeStorage)
   const connectors = new Connectors(home, vault)
   const preferences = new Preferences(root)
@@ -36,6 +37,9 @@ function registerIPC(entry) {
     return operation
   }
 
+  handle('updates:version', () => app.getVersion())
+  handle('updates:check', () => updates.check())
+  handle('updates:install', (_, tag) => updates.install(tag))
   handle('link:open', async (_, href) => {
     check(typeof href === 'string' && /^https?:\/\//i.test(href) && URL.canParse(href), 'Недопустимый адрес.')
     const url = new URL(href)
@@ -70,6 +74,7 @@ function registerIPC(entry) {
   handle('preferences:search', (_, enabled) => queue(() => preferences.setSearch(enabled)))
   handle('skills:read', () => queue(async () => (await preferences.forChat()).skills))
   handle('skills:edit', (_, patch) => queue(() => preferences.editSkill(patch)))
+  handle('codex:models', () => codex.models())
   handle('codex:status', () => codex.status())
   handle('codex:login', () => codex.login())
   handle('codex:chat', (event, request) => codex.chat(event.sender.id, request, progress => {
@@ -86,6 +91,11 @@ function registerIPC(entry) {
       if (post) await connectors.edit(revision, { op: 'toggle', name: post.name, enabled: false })
     }
     return vault.set(key, value)
+  }))
+  handle('analytics:collect', () => queue(async () => {
+    const settings = await preferences.forChat()
+    settings.servers = (await connectors.read()).servers
+    return require('./analytics.cjs').collect(settings, vault)
   }))
   handle('mcp:list', async () => ({ ...await connectors.read(), cwd: (await preferences.read()).cwd }))
   handle('mcp:edit', (_, revision, patch) => queue(async () => {

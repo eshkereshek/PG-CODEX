@@ -1,3 +1,4 @@
+import { UpdateDialog, useUpdates } from './components/Updates'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
@@ -16,6 +17,7 @@ type Overlay = 'create' | 'edit' | 'avatar' | 'settings' | 'clear' | 'script' | 
 const narrowWindow = window.matchMedia('(max-width: 849px)')
 
 export function App() {
+  const updates = useUpdates()
   const store = useWorkspace()
   const { current, selected, error, setError, storageError } = store
   const draftId = (store.mode === 'demo' ? 'demo.' : 'live.') + current
@@ -98,8 +100,9 @@ export function App() {
         setDrafts(all => { const next = { ...all }; delete next['demo.' + id]; delete next['live.' + id]; return next })
         close()
       }}/>}
-    {dialog === 'settings' && <Settings store={store} onClose={close}
+    {dialog === 'settings' && <Settings updates={updates} store={store} onClose={close}
       onReset={() => { store.reset(); setDrafts({}); closeSearch(); close() }}/>}
+    {updates.show && (!dialog || dialog === 'settings') && <UpdateDialog state={updates}/>}
     {dialog === 'script' && <ScriptModal onClose={close}/>}
     {dialog === 'clear' && <Confirm title="Очистить чат?" label="Очистить" onClose={close}
       text="Все сообщения этого чата будут удалены с устройства. Вернуть их не получится."

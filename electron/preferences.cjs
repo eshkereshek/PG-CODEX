@@ -1,3 +1,4 @@
+const { install } = require('./analytics.cjs')
 const path = require('node:path')
 const { stat } = require('node:fs/promises')
 const { check, UserError, readOptional, atomicWrite } = require('./storage.cjs')
@@ -7,7 +8,7 @@ const { syncInstructions } = require('./instructions.cjs')
 function checkModel(model, effort) {
   check(typeof model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,99}$/.test(model),
     'В имени модели допустимы латинские буквы, цифры, точка, дефис, подчёркивание и косая черта.')
-  check(['low', 'medium', 'high', 'xhigh', 'max', 'persistent'].includes(effort), 'Выберите уровень рассуждений.')
+  check(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'].includes(effort), 'Выберите уровень рассуждений.')
   check(model !== 'gpt-6.2-sol' || effort !== 'persistent', 'Для автономного режима выберите GPT-6.3 Astra.')
 }
 
@@ -44,6 +45,7 @@ class Preferences {
     const data = await this.read()
     await checkFolder(data.cwd)
     await syncInstructions(data)
+    await install(data.cwd).catch(() => {})
     return data
   }
 
@@ -56,6 +58,7 @@ class Preferences {
   async setFolder(cwd = this.defaultFolder) {
     await checkFolder(cwd)
     await syncInstructions({ cwd, skills: (await this.read()).skills })
+    await install(cwd)
     return this.update({ cwd })
   }
 

@@ -1,31 +1,21 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, Ban, Pencil, Plus, X } from 'lucide-react'
+import { Ban, ImagePlus, X } from 'lucide-react'
 import { colors, expressions, eyes, freshAvatar, headwear, shapes, textures, type Avatar } from '../config/agents'
 import { Button, IconButton, Modal } from './UI'
 import { DotsAvatar, palette } from './DotsAvatar'
 import '../avatar.css'
 
-const presets: [string, Avatar][] = [
-  ['Белое облачко', { ...freshAvatar, color: 'pearl' }],
-  ['Треугольник в очках', { ...freshAvatar, shape: 'triangle', eyes: 'round', expression: 'happy', bow: true }],
-  ['Сердце в тёмных очках', { ...freshAvatar, shape: 'heart', color: 'violet', eyes: 'shades', texture: 'grain' }],
-  ['Печенье с моноклем', { ...freshAvatar, shape: 'wave', color: 'coral', eyes: 'monocle', expression: 'wide', texture: 'grain' }],
-  ['Лягушка с бабочкой', { ...freshAvatar, shape: 'frog', color: 'lime', expression: 'wide', bow: true }],
-  ['Зайка в наушниках', { ...freshAvatar, shape: 'bunny', color: 'berry', headwear: 'headphones', expression: 'happy' }],
-  ['Синий в берете', { ...freshAvatar, shape: 'polygon', color: 'blue', beret: true, texture: 'grain' }],
-  ['Ромб в солнечных очках', { ...freshAvatar, shape: 'pom', eyes: 'slim' }],
-]
 const swatches = {
   pearl: '#FFFFFF', berry: '#F870AB', violet: '#DD6ADC', lilac: '#A35CFF', blue: '#4B77FF',
   sky: '#00B3F9', mint: '#00B8A0', lime: '#BADA08', yellow: '#FFCE39', coral: '#FF8066',
 }
 const keys = <T extends object>(obj: T) => Object.keys(obj) as (keyof T)[]
 const silhouettes: Avatar['shape'][] = [
-  'cloud', 'circle', 'triangle', 'capsule', 'frog', 'heart', 'butterfly', 'pom', 'wave', 'polygon', 'diamond',
+  'cloud', 'leaf', 'triangle', 'capsule', 'frog', 'heart', 'drop', 'star', 'wave', 'planet', 'ghost', 'shell', 'gem', 'bunny', 'circle',
 ]
 export function randomAvatar(): Avatar {
   const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)]
-  return { ...pick(presets)[1], color: pick(keys(swatches)), shape: pick(silhouettes), texture: pick(keys(textures)) }
+  return { ...freshAvatar, eyes: pick(keys(eyes)), expression: pick(keys(expressions)), color: pick(keys(swatches)), shape: pick(silhouettes), texture: pick(keys(textures)) }
 }
 
 const tabs = ['Форма', 'Глаза', 'Очки', 'Аксессуары', 'Текстуры'] as const
@@ -78,14 +68,11 @@ async function thumbnail(url: string) {
 export function AvatarPicker({ initial, name, onDone }: {
   initial: Avatar; name: string; onDone: (avatar: Avatar) => void
 }) {
-  const [custom, setCustom] = useState(initial)
-  const [index, select] = useState(0)
-  const [tab, setTab] = useState<Tab>()
+  const [avatar, setAvatar] = useState(initial)
+  const [tab, setTab] = useState<Tab>('Форма')
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const photoInput = useRef<HTMLInputElement>(null)
-  const cards: [string, Avatar][] = [['Мой персонаж', custom], ...presets]
-  const avatar = cards[index][1]
   // Keep the exact saved colour visible for portraits made before the ten-colour palette.
   const shades: Partial<Record<Avatar['color'], string>> = { ...swatches }
   if (!shades[avatar.color]) {
@@ -93,8 +80,7 @@ export function AvatarPicker({ initial, name, onDone }: {
     shades[avatar.color] = palette[avatar.color][1]
   }
   function change(patch: Partial<Avatar>) {
-    setCustom({ ...avatar, ...patch })
-    select(0)
+    setAvatar({ ...avatar, ...patch })
     setError('')
   }
   async function upload(file?: File) {
@@ -114,15 +100,21 @@ export function AvatarPicker({ initial, name, onDone }: {
       setUploading(false)
     }
   }
-  const close = () => tab ? setTab(undefined) : onDone(avatar)
-  const edit = () => { setTab('Форма'); setError('') }
-  const preview = <DotsAvatar size={116} avatar={avatar} live/>
-  return <Modal title={tab ? 'Редактор персонажа' : 'Галерея аватаров'} avatar onClose={close}>
-    <div className={tab ? 'dot-editor' : 'dot-gallery'}>
-      {tab ? <IconButton title="Назад" className="dot-back" onClick={close}><ArrowLeft size={20}/></IconButton> :
-        <IconButton title="Закрыть" className="dot-close" onClick={close}><X size={18}/></IconButton>}
-      {tab ? <>
-        <div className="dot-hero">{preview}</div>
+  const close = () => onDone(avatar)
+  return <Modal title="Редактор персонажа" avatar onClose={close}>
+    <div className="dot-editor">
+      <IconButton title="Закрыть" className="dot-close" onClick={close}><X size={18}/></IconButton>
+      <div className="dot-hero"><DotsAvatar size={112} avatar={avatar} live/></div>
+      <div className="dot-tools">
+        <strong className="truncate">{name.trim() || 'Новый агент'}</strong>
+        <Button className="secondary compact-btn" disabled={uploading} onClick={() => void upload()}>
+          <ImagePlus size={16}/>{avatar.photo ? 'Заменить фото' : 'Загрузить своё фото'}
+        </Button>
+        {!window.desktop && <input ref={photoInput} type="file" accept=".png,.jpg,.jpeg,.webp" hidden style={{display:'none'}}
+          onChange={e => { if (e.target.files?.[0]) void upload(e.target.files[0]); e.target.value = '' }}/>}
+      </div>
+      {error && <p role="alert" className="settings-error">{error}</p>}
+      {avatar.photo ? <Button className="secondary" onClick={() => change({ photo: undefined })}>Вернуть персонажа</Button> : <>
         <div className="dot-tabs" role="group" aria-label="Детали персонажа">
           {tabs.map(t => <Button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</Button>)}
         </div>
@@ -144,29 +136,6 @@ export function AvatarPicker({ initial, name, onDone }: {
           {keys(shades).map(color => <Button key={color} title={colors[color]} aria-label={colors[color]}
             aria-pressed={avatar.color === color} onClick={() => change({ color })} style={{ backgroundColor: shades[color] }}/>)}
         </div>
-      </> : <>
-        <button type="button" className="dot-hero" aria-label={avatar.photo ? 'Заменить фото' : 'Открыть редактор персонажа'}
-          onClick={avatar.photo ? () => void upload() : edit}>{preview}</button>
-        <h2>{name.trim() || 'Новый агент'}</h2>
-        {!window.desktop && <input ref={photoInput} type="file" accept=".png,.jpg,.jpeg,.webp" style={{ display: 'none' }}
-          onChange={e => { if (e.target.files?.[0]) void upload(e.target.files[0]); e.target.value = '' }}/>}
-        <div className="dot-grid">
-          <Button title="Загрузить своё фото" aria-label="Загрузить своё фото" disabled={uploading}
-            onClick={() => void upload()}><Plus size={32} strokeWidth={1.4}/></Button>
-          {cards.map(([label, item], i) => <Button key={label} disabled={uploading} title={label} aria-label={label}
-            aria-pressed={i === index} onClick={() => {
-              if (i !== index) { select(i); setError('') }
-              else if (item.photo) void upload()
-              else edit()
-            }}>
-            <DotsAvatar avatar={item} size={74}/>
-            {i === index && <span className="dot-pencil" title={item.photo ? 'Заменить фото' : 'Редактировать персонажа'}>
-              <Pencil size={14}/>
-            </span>}
-          </Button>)}
-        </div>
-        {avatar.photo && <Button className="secondary mt-4" onClick={() => change({ photo: undefined })}>Вернуть персонажа</Button>}
-        {error && <p role="alert" className="settings-error">{error}</p>}
       </>}
     </div>
   </Modal>

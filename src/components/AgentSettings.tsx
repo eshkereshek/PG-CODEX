@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Brain, Check, ChevronDown, FolderOpen, Gauge, Lightbulb, LoaderCircle, Orbit, RotateCcw, Sparkles, Telescope, Zap } from 'lucide-react'
-import type { AgentPreferences, Effort } from '../bridge'
+import type { AgentPreferences, CodexModel, Effort } from '../bridge'
 import { Button, IconButton } from './UI'
 
-const models = [
+const presets = [
   { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra (Рекомендуемая: контент, монтаж, сложные задачи)' },
   { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol (Быстрая: черновики, подготовка запросов, роутинг)' },
+  ...['gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna']
+    .map(id => ({ id, label: id })),
 ]
 const levels = [
+  ['none', 'Без рассуждений', Zap], ['minimal', 'Минимальный', Gauge],
   ['low', 'Быстро и экономно', Zap], ['medium', 'Баланс', Gauge], ['high', 'Высокий', Brain],
-  ['xhigh', 'Очень высокий', Sparkles], ['max', 'Максимальный', Telescope], ['persistent', 'Автономный режим', Orbit],
+  ['xhigh', 'Очень высокий', Sparkles], ['max', 'Максимальный', Telescope], ['ultra', 'Ультра', Sparkles], ['persistent', 'Автономный режим', Orbit],
 ] as const
 
 export function AgentSettings({ onClose }: { onClose: () => void }) {
+  const [models, setModels] = useState<CodexModel[]>([])
+  const efforts = (id: string) => models.find(m => m.id === id)?.efforts || []
   const api = window.desktop!.preferences
   const [values, setValues] = useState<AgentPreferences>()
   const [busy, setBusy] = useState(false)
@@ -28,13 +33,17 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
   }
   useEffect(() => {
     void save(async () => {
-      const current = await api.read()
-      if (!models.some(m => m.id === current.model)) setCustom(current.model)
+      const [current, rows] = await Promise.all([api.read(), window.desktop!.codex.models().catch(() => [])])
+      const catalog = rows.length ? rows : presets.map(m => ({ ...m, efforts: [] }))
+      setModels(catalog)
+      if (!catalog.some(m => m.id === current.model)) setCustom(current.model)
       return current
     })
   }, [api])
 
   async function modelChange(model: string, effort: Effort) {
+    const supported = efforts(model)
+    if (supported.length && !supported.includes(effort)) effort = supported.includes('medium') ? 'medium' : supported[0]
     if (model === 'gpt-6.2-sol' && effort === 'persistent') effort = 'medium'
     if (await save(() => api.setModel(model, effort))) {
       setCustom(models.some(m => m.id === model) ? undefined : model)
@@ -94,9 +103,10 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
             onClick={() => void modelChange(custom.trim(), values.effort)}><Check size={15}/>Применить</Button>
         </div>}
         <div className="mode-selector effort" role="group" aria-label="Уровень рассуждений">
-          {levels.map(([effort, label, Icon]) => <Button key={effort} aria-pressed={values.effort === effort}
-            disabled={busy || (values.model === 'gpt-6.2-sol' && effort === 'persistent')}
-            title={values.model === 'gpt-6.2-sol' && effort === 'persistent' ? 'Доступно для GPT-6.3 Astra' : label}
+          {levels.filter(([level]) => efforts(values.model).length ? efforts(values.model).includes(level)
+            : !['ultra', 'none', 'minimal'].includes(level)).map(([effort, label, Icon]) => <Button key={effort} aria-pressed={values.effort === effort}
+            disabled={busy || (!efforts(values.model).length && custom === undefined && values.model !== 'gpt-6.3-astra' && effort === 'persistent')}
+            title={label}
             onClick={() => void save(() => api.setModel(values.model, effort))}>
             <Icon size={16}/><span>{label}<small>{effort}</small></span>
           </Button>)}
