@@ -1,7 +1,7 @@
 {
   "name": "pagrysha-codex",
   "productName": "Pagrysha Codex",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Персональная команда ИИ-агентов для работы и жизни",
   "author": "Pagrysha",
   "private": true,
@@ -20,7 +20,7 @@
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:mac": "npm run build && electron-builder --mac --arm64",
-    "test": "node scripts/test-media.mjs && node scripts/test-video.mjs && node scripts/test-updates.mjs && node scripts/smoke.mjs && node scripts/test-connectors.mjs && node scripts/test-desktop.mjs && node scripts/test-skills.mjs && node scripts/test-appearance.mjs && node scripts/test-layout.mjs",
+    "test": "node scripts/test-media.mjs && node scripts/test-video.mjs && node scripts/test-updates.mjs && node scripts/test-update-ui.mjs && node scripts/smoke.mjs && node scripts/test-connectors.mjs && node scripts/test-desktop.mjs && node scripts/test-skills.mjs && node scripts/test-appearance.mjs && node scripts/test-layout.mjs",
     "test:live": "node scripts/check-live.mjs"
   },
   "devDependencies": {

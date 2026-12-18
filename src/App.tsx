@@ -68,7 +68,7 @@ export function App() {
       <span>Pagrysha Codex</span><WindowControls/>
     </div>}
     {drawer && <button className="drawer-shade" tabIndex={-1} aria-label="Вернуться к чату" onClick={dismissDrawer}/>}
-    <Sidebar store={store} drawerOpen={drawer} onDismiss={dismissDrawer}
+    <Sidebar store={store} updates={updates} drawerOpen={drawer} onDismiss={dismissDrawer}
       onSelect={id => { store.select(id); setDrawer(false) }}
       onNew={create} onSettings={() => { setDrawer(false); show('settings') }}
       onBrief={() => {
@@ -102,7 +102,9 @@ export function App() {
       }}/>}
     {dialog === 'settings' && <Settings updates={updates} store={store} onClose={close}
       onReset={() => { store.reset(); setDrafts({}); closeSearch(); close() }}/>}
-    {updates.show && (!dialog || dialog === 'settings') && <UpdateDialog state={updates}/>}
+    {updates.show && (!dialog || dialog === 'settings') && <UpdateDialog state={updates}
+      working={!!Object.keys(store.working).length}
+      hasDraft={Object.values(drafts).some(draft => !!draft.text.trim() || !!draft.files.length)}/>}
     {dialog === 'script' && <ScriptModal onClose={close}/>}
     {dialog === 'clear' && <Confirm title="Очистить чат?" label="Очистить" onClose={close}
       text="Все сообщения этого чата будут удалены с устройства. Вернуть их не получится."

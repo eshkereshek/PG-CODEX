@@ -1,0 +1,28 @@
+.sidebar-tools { position: relative; display: flex; flex-direction: row-reverse; gap: 4px; align-items: center }
+.sidebar-tools > .nav-row { flex: 1; min-width: 0 }
+.usage-button, .update-indicator {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--secondary);
+}
+.usage-button:hover, .usage-button[aria-expanded=true] { background: var(--active); color: var(--fg-primary) }
+.update-indicator { background: var(--tint); color: var(--accent-ink); border: 1px solid var(--tint-edge) }
+.update-indicator:hover { background: var(--accent-color); color: var(--on-accent) }
+.usage-panel {
+  background: var(--surface); border-radius: 17px; position: absolute; inset: auto 0 calc(100% + 6px);
+  z-index: 4; border: 1px solid var(--edge); box-shadow: 0 12px 40px #0003, 0 2px 6px #0001;
+  max-height: calc(100vh - 140px); overflow: auto; font-size: 12.5px; font-weight: 500;
+  line-height: 1.4; font-variant-numeric: tabular-nums; letter-spacing: -.012em; padding: 0 14px;
+}
+.usage-panel header, .usage-row > div, .usage-link { display: flex; align-items: center; justify-content: space-between; gap: 6px }
+.usage-panel header { padding-block: 9px; color: var(--dim); border-bottom: 1px solid var(--edge); min-height: 42px }
+.usage-panel header strong { color: var(--secondary); font-weight: 600 }
+.usage-panel header .icon-btn { width: 25px; height: 25px; margin-right: -5px }
+.usage-panel > div { padding-block: 6px }
+.usage-row { padding-block: 6px }
+.usage-row b { font-weight: 600 }
+.usage-panel small, .usage-panel p { color: var(--dim); font-size: 11.5px }
+.usage-panel p { padding-block: 6px; line-height: 1.55 }
+.usage-link { width: 100%; padding: 12px 0; border-top: 1px solid var(--edge); font-size: 12px }
+.usage-link:hover { color: var(--accent-ink) }
+@media (min-width: 850px) and (max-width: 1200px) {
+  .sidebar-tools kbd { display: none }
+}

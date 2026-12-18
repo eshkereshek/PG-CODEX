@@ -10,6 +10,13 @@ export type ImageModel = 'gpt-image-2.6-flare' | 'gpt-image-2.6-sunburst'
 export type AgentPreferences = { cwd: string; defaultFolder: string; model: string; effort: Effort; liveSearch: boolean; imageModel: ImageModel; shareFrames: boolean }
 export type KeyName = 'openai' | 'tavily' | 'brave' | 'postmypost'
 export type KeyState = Record<KeyName, boolean>
+export type Usage = {
+  plan: string | null
+  windows: { remaining: number; minutes: number | null; resetsAt: number | null }[]
+  balance: number | null
+  unlimited: boolean
+  checkedAt: number
+}
 export type CliStatus = {
   installed: boolean
   authorized: boolean
@@ -59,7 +66,10 @@ export type ServerEdit =
   | { op: 'remove'; name: string }
 export type ConfigView = { path: string; revision: string; servers: Server[]; cwd: string }
 export type IPCResult<T> = { ok: true; data: T } | { ok: false; error: string }
-export type Release = { current: string; tag?: string; available: boolean; ready?: boolean; notes?: string; note?: string }
+export type Release = {
+  current: string; tag?: string; available: boolean; ready?: boolean; notes?: string; note?: string
+  restart?: boolean; size?: number
+}
 export interface Desktop {
   media: {
     ffmpeg(): Promise<boolean>
@@ -71,7 +81,9 @@ export interface Desktop {
   updates: {
     version(): Promise<string>
     check(): Promise<Release>
-    install(tag: string): Promise<string>
+    prepare(tag: string): Promise<void>
+    install(tag: string, manual: boolean): Promise<string>
+    onProgress(listener: (percent: number) => void): () => void
   }
   skills: {
     read(): Promise<TextSkill[]>
@@ -94,6 +106,7 @@ export interface Desktop {
   control: (action: 'minimize' | 'maximize' | 'close') => void
   onMaximized: (fn: (value: boolean) => void) => () => void
   codex: {
+    usage(): Promise<Usage>
     models(): Promise<CodexModel[]>
     status(): Promise<CliStatus>
     login(): Promise<CliStatus>

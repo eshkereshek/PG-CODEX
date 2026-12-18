@@ -94,7 +94,7 @@ button, .no-drag, input, textarea, .popup { -webkit-app-region: no-drag }
 .add-ring { height: 32px; width: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px dashed var(--color-border) }
 .create-agent:hover .add-ring { color: var(--accent-ink); border-color: currentColor }
 .sidebar-bottom { padding: 14px 16px 21px }
-.sidebar-bottom button { min-height: 48px; padding: 12px 15px; font-size: 13.5px }
+.sidebar-bottom .nav-row { min-height: 48px; padding: 12px 15px; font-size: 13.5px }
 .sidebar-bottom .brief { border: 1px solid var(--line); background: linear-gradient(110deg, var(--tint), var(--surface)); color: var(--accent-ink); margin-bottom: 12px }
 .sidebar-bottom .brief:hover { background: var(--tint); border-color: var(--tint-edge) }
 kbd { font: 11px var(--font-ui); color: var(--dim); margin-left: auto; padding: 2px 5px; border: 1px solid var(--edge); border-radius: 5px }
@@ -290,7 +290,7 @@ dialog::backdrop { background: #090906a6; backdrop-filter: blur(7px); animation:
   .sidebar > .overflow-auto { padding-inline: 10px }
   .brand { padding-left: 15px; font-size: 17px }
   .sidebar-bottom { padding-inline: 10px }
-  .sidebar-bottom button { padding-inline: 10px; gap: 10px; font-size: 13px }
+  .sidebar-bottom .nav-row { padding-inline: 10px; gap: 10px; font-size: 13px }
   .group-button { padding-inline: 10px; gap: 10px; font-size: 13px }
   .contact .text-muted { font-size: 11px }
   .gallery .avatar { width: 35px !important; height: 35px !important }

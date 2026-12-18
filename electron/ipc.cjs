@@ -12,6 +12,7 @@ function registerIPC(entry) {
   const root = app.getPath('userData')
   const home = process.env.CODEX_HOME || path.join(app.getPath('home'), '.codex')
   const updates = new (require('./updates.cjs').Updates)(app, shell)
+  void updates.clean().catch(() => {})
   const vault = new Vault(root, safeStorage)
   const connectors = new Connectors(home, vault)
   const preferences = new Preferences(root)
@@ -69,7 +70,12 @@ function registerIPC(entry) {
     clipboard.writeImage(image)
   })
   handle('updates:check', () => updates.check())
-  handle('updates:install', (_, tag) => updates.install(tag))
+  const progress = event => percent => {
+    if (valid(event)) event.sender.send('updates:progress', percent)
+  }
+  handle('updates:prepare', (event, tag) => updates.prepare(tag, progress(event)))
+  handle('updates:install', (event, tag, manual) => updates.install(tag, progress(event),
+    () => valid(event) && codex.runs.size === 0 && !codex.signingIn, manual === true))
   handle('link:open', async (_, href) => {
     check(typeof href === 'string' && /^https?:\/\//i.test(href) && URL.canParse(href), 'Недопустимый адрес.')
     const url = new URL(href)
@@ -107,6 +113,7 @@ function registerIPC(entry) {
   handle('skills:read', () => queue(async () => (await preferences.forChat()).skills))
   handle('skills:edit', (_, patch) => queue(() => preferences.editSkill(patch)))
   handle('codex:models', () => codex.models())
+  handle('codex:usage', () => codex.usage())
   handle('codex:status', () => codex.status())
   handle('codex:login', () => codex.login())
   handle('codex:chat', (event, request) => codex.chat(event.sender.id, request, progress => {

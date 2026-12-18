@@ -20,10 +20,24 @@ const picture = join(profile, 'Фото.png')
 await writeFile(document, 'Тестовое вложение')
 await writeFile(sheet, 'Бюджет,123')
 await copyFile('build/icon.png', picture)
+await copyFile(picture, join(home, 'sample.png'))
 const cli = String.raw`#!/usr/bin/env node
 const fs = require('node:fs')
 const args = process.argv.slice(2)
-if (args[0] === 'app-server') process.exit(0)
+if (args[0] === 'app-server') {
+  require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+    const { id, method } = JSON.parse(line)
+    if (method === 'initialized') return
+    const result = method === 'account/rateLimits/read' ? {
+      accountId: 'private-test', rateLimits: { planType: 'plus', credits: { hasCredits: false, balance: '0' } },
+      rateLimitsByLimitId: { codex: {
+        primary: { windowDurationMins: 300, usedPercent: 43, resetsAt: Math.floor(Date.now()/1000) + 3600 },
+        secondary: { windowDurationMins: 10080, usedPercent: 38, resetsAt: Math.floor(Date.now()/1000) + 259200 },
+      } },
+    } : { data: [] }
+    console.log(JSON.stringify({ id, result }))
+  })
+}
 else if (args[0] === '--version') console.log('codex-cli 0.177.4')
 else if (args[0] === 'login') console.log('Logged in using ChatGPT')
 else {
@@ -43,8 +57,14 @@ else {
     plan = { aspect: '9:16', clips: [{ source: id('Эксперт.mp4'), bottom: id('Вставка.mov'), seconds: 2 }],
       summary: 'Эксперт сверху, второй ракурс снизу. Сохранил голос эксперта.' }
   }
+  if (prompt.includes('инструментом image_generation')) {
+    const thread_id = require('node:crypto').randomUUID()
+    const dir = process.env.CODEX_HOME + '/generated_images/' + thread_id
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(dir + '/test.png', fs.readFileSync(process.env.CODEX_HOME + '/sample.png'))
+    console.log(JSON.stringify({ type: 'thread.started', thread_id }))
+  }
   const answer = video ? JSON.stringify(plan) :
-    prompt.startsWith('Ты арт-директор') ? 'Утро без усталости' :
     briefing ? JSON.stringify({ records: 'Реестр', content: 'План', traffic: 'Просмотры', ads: 'Расход' }) :
     router ? (prompt.includes('сбой') ? 'invalid' : '["petya"]') :
     '## Идея для Reels\n\nОдин тезис на ролик. Вот план съёмки.\n\n1. Начните с вопроса.\n2. Покажите пример.\n\n[Посмотреть пример](https://example.org/reels) и https://www.example.org/long/page?first=1&second=2'
@@ -102,6 +122,17 @@ try {
   }, { work, document, sheet, picture })
   const status = await page.evaluate(() => window.desktop.codex.status())
   assert.ok(status.path?.startsWith(fake) && status.authorized, 'Expected isolated CLI')
+  await click('Лимиты Codex')
+  const usage = page.locator('#usage-panel')
+  await usage.getByText('57% осталось').waitFor()
+  await usage.getByText('62% осталось').waitFor()
+  assert.match(await usage.innerText(), /Plus/)
+  assert.doesNotMatch(JSON.stringify(await page.evaluate(() => window.desktop.codex.usage())), /private-test/)
+  await shot('usage')
+  await click('Управлять использованием')
+  assert.equal(await app.evaluate(() => globalThis.opened), 'https://chatgpt.com/settings/usage')
+  await page.keyboard.press('Escape')
+  await usage.waitFor({ state: 'hidden' })
   await settings()
   await shot('agent-settings')
   await click('Выбрать папку')
@@ -249,6 +280,8 @@ try {
   await page.evaluate(() => window.desktop.preferences.setModel('gpt-6.2-sol', 'low'))
   await send('Сделай обложку для Reels «Утро без усталости»', 'Петя')
   assert.ok((await calls()).at(-1).args.includes('workspace-write'))
+  assert.ok((await calls()).at(-1).args.includes('shell_tool'))
+  assert.match(await page.locator('.agent-bubble').last().innerText(), /Codex · ChatGPT/)
   await page.waitForFunction(() => document.querySelector('.media-preview img')?.naturalWidth === 1080)
   await app.evaluate(({ shell, clipboard }) => {
     shell.showItemInFolder = file => { globalThis.revealed = file }

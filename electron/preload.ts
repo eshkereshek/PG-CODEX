@@ -24,7 +24,9 @@ const desktop: Desktop = {
   updates: {
     version: () => invoke('updates:version'),
     check: () => invoke('updates:check'),
-    install: tag => invoke('updates:install', tag),
+    prepare: tag => invoke('updates:prepare', tag),
+    install: (tag, manual) => invoke('updates:install', tag, manual),
+    onProgress: callback => listen('updates:progress', callback),
   },
   skills: {
     read: () => invoke('skills:read'),
@@ -47,6 +49,7 @@ const desktop: Desktop = {
   control: action => ipcRenderer.send('window-action', action),
   onMaximized: callback => listen('maximized', callback),
   codex: {
+    usage: () => invoke('codex:usage'),
     models: () => invoke('codex:models'),
     status: () => invoke('codex:status'),
     login: () => invoke('codex:login'),

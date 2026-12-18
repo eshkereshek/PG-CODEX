@@ -35,6 +35,8 @@ jobs:
           "$app/Contents/Resources/ffmpeg/ffmpeg" -version
           test -s "$app/Contents/Resources/scripts/gmail.cjs"
           hdiutil verify release/*/*.dmg
+      - name: Test updater against the built disk image
+        run: node scripts/test-updates.mjs release/*/*.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: Pagrysha-Codex-macOS-arm64

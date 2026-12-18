@@ -1,4 +1,4 @@
-const { writeFile } = require('node:fs/promises')
+const { writeFile, readFile, lstat, realpath, readdir } = require('node:fs/promises')
 const { randomUUID } = require('node:crypto')
 const path = require('node:path')
 const { check, UserError } = require('./storage.cjs')
@@ -72,29 +72,53 @@ async function generate(key, prompt, width, height, signal, report, model = imag
   return { bytes: Buffer.from(body.data[0].b64_json, 'base64'), model }
 }
 
-async function createImage({ cwd, text, key, brief, signal, report, imageModel }) {
+// Some CLI versions only emit thread.started and a Markdown response. Never
+// follow a path supplied in that response or scan another conversation's files.
+async function codexImage(home, thread, inline, started) {
+  const missing = 'Codex не вернул изображение. Проверьте доступ к генерации и лимиты ChatGPT.'
+  if (inline && inline.length < 48 * 1024 * 1024) return Buffer.from(inline, 'base64')
+  check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(thread), missing)
+  const root = await realpath(home)
+  const dir = path.join(root, 'generated_images', thread)
+  check(path.relative(dir, await realpath(dir).catch(() => '')) === '', missing)
+  const files = (await readdir(dir, { withFileTypes: true }))
+    .filter(f => f.isFile() && /\.(png|jpe?g|webp)$/i.test(f.name))
+  for (const entry of files) {
+    const file = path.join(dir, entry.name)
+    const info = await lstat(file)
+    if (info.isFile() && info.nlink === 1 && info.mtimeMs >= started - 1000 && info.size > 0 && info.size < 36 * 1024 * 1024 &&
+        path.relative(file, await realpath(file)) === '') return readFile(file)
+  }
+  throw new UserError(missing)
+}
+
+async function createImage({ cwd, text, key, native, signal, report, imageModel }) {
   const sharp = require('sharp')
   const [width, height] = dimensions(text)
   const dir = await output(cwd, 'image')
   let image, model, warning
-  if (key) {
+  if (native || key) {
     try {
-      const result = await generate(key, text + '\nКомпозиция с безопасными полями для обрезки до ' + width + '×' + height + '.', width, height, signal, report, imageModel)
-      image = await sharp(result.bytes).resize(width, height).png().toBuffer()
+      const prompt = text + '\nКомпозиция с безопасными полями для обрезки до ' + width + '×' + height + '.'
+      const result = native ? { bytes: await native(prompt), model: 'Codex · ChatGPT' }
+        : await generate(key, prompt, width, height, signal, report, imageModel)
+      const input = sharp(result.bytes, { limitInputPixels: 40000000 })
+      check(['png', 'jpeg', 'webp'].includes((await input.metadata()).format), 'Получен неподдерживаемый формат изображения.')
+      image = await input.rotate().resize(width, height).png().toBuffer()
       model = result.model
     } catch (error) {
       signal.throwIfAborted()
-      warning = error instanceof UserError ? error.message : 'Не удалось получить PNG от OpenAI Images.'
+      warning = error instanceof UserError ? error.message : 'Не удалось получить изображение от ' + (native ? 'Codex.' : 'OpenAI Images.')
       report(warning)
     }
   }
   if (!image) {
     report('Рисую обложку локально')
-    image = await sharp(cover(text, brief, width, height)).png().toBuffer()
+    image = await sharp(cover(text, undefined, width, height)).png().toBuffer()
   }
   signal.throwIfAborted()
   const file = path.join(dir, 'visual-' + randomUUID().slice(0, 12) + '.png')
   await writeFile(file, image, { flag: 'wx' })
   return { file, text: [warning, (model ? 'Изображение · ' + model : 'Локальная обложка по шаблону') + ' · PNG · ' + width + ' × ' + height].filter(Boolean).join('\n\n') }
 }
-module.exports = { createImage, cover, generate }
+module.exports = { createImage, cover, generate, codexImage }

@@ -5,6 +5,8 @@ import type { Store } from '../services/workspace'
 import { team } from '../services/workspace'
 import { Button, IconButton } from './UI'
 import { DotsAvatar } from './DotsAvatar'
+import { UsageRing } from './UsageRing'
+import { UpdateIndicator, type UpdateState } from './Updates'
 
 function Logo() {
   return <svg viewBox="0 0 128 128" width="38" height="38" className="text-gold" aria-hidden="true">
@@ -14,7 +16,8 @@ function Logo() {
   </svg>
 }
 
-export function Sidebar({ store, onNew, onSettings, onBrief, drawerOpen, onDismiss, onSelect }: {
+export function Sidebar({ store, updates, onNew, onSettings, onBrief, drawerOpen, onDismiss, onSelect }: {
+  updates: UpdateState
   store: Store; onNew: () => void; onSettings: () => void; onBrief: () => void
   drawerOpen: boolean; onDismiss: () => void; onSelect: (id: string) => void
 }) {
@@ -65,10 +68,14 @@ export function Sidebar({ store, onNew, onSettings, onBrief, drawerOpen, onDismi
         <Button className="nav-row brief" onClick={onBrief}>
           <Sunrise size={21} className="text-gold"/>Утренний брифинг
         </Button>
-        <Button className="nav-row" onClick={onSettings}>
-          <Settings size={19}/>Настройки
-          <kbd>{window.desktop?.platform === 'darwin' ? '⌘ ,' : 'Ctrl ,'}</kbd>
-        </Button>
+        <div className="sidebar-tools">
+          <UpdateIndicator state={updates}/>
+          <UsageRing mode={store.mode} working={Object.keys(store.working).length > 0}/>
+          <Button className="nav-row" onClick={onSettings}>
+            <Settings size={19}/>Настройки
+            {!updates.release?.available && <kbd>{window.desktop?.platform === 'darwin' ? '⌘ ,' : 'Ctrl ,'}</kbd>}
+          </Button>
+        </div>
       </div>
     </aside>
   )

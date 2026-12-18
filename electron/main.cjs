@@ -39,6 +39,9 @@ function createWindow() {
   win.on('maximize', notifySize)
   win.on('unmaximize', notifySize)
   win.once('ready-to-show', () => win.show())
+  if (isMac && app.isPackaged) win.webContents.once('did-finish-load', () => {
+    void require(path.join(process.resourcesPath, 'scripts/mac-update.cjs')).confirmLaunch().catch(() => {})
+  })
   if (dev) win.webContents.once('did-finish-load', () => console.log('Pagrysha Codex dev window loaded:', entry))
   win.loadURL(entry)
 }

@@ -5,10 +5,21 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { Media, intent, output } from '../electron/media.cjs'
-import { createImage } from '../electron/images.cjs'
+import { createImage, codexImage } from '../electron/images.cjs'
 import { login, inspect } from '../electron/gmail.cjs'
 import { dispatch, scope } from './gmail.cjs'
-import { decodeReplies, promptFor } from '../electron/codex.cjs'
+import { decodeReplies, promptFor, usageSnapshot } from '../electron/codex.cjs'
+
+const unknown = usageSnapshot({ rateLimits: { planType: 'unknown' } })
+assert.equal(unknown.plan, null)
+assert.equal(unknown.balance, null)
+assert.deepEqual(unknown.windows, [])
+const limits = usageSnapshot({ rateLimits: {
+  credits: { unlimited: true }, primary: { usedPercent: 103 }, secondary: { usedPercent: 0, resetsAt: 2000000000 },
+} })
+assert.equal(limits.unlimited, true)
+assert.deepEqual(limits.windows.map(w => w.remaining), [0, 100])
+assert.equal(limits.windows[1].resetsAt, 2000000000000)
 
 for (const text of ['Петя, смонтируй рилс', 'Склей два видео', 'Нарежь ролик', 'Добавь музыку', 'Убери паузы', 'Сделай моушн-анимацию',
   'Создай split-screen Reels 9:16', 'Наложи субтитры', 'Обрежь видео до 15 секунд', 'Сделай видео из картинок', 'Edit this video']) {
@@ -43,6 +54,12 @@ try {
     return Response.json({ data: [{ b64_json: png.toString('base64') }] })
   }
   const ai = await createImage({ ...opts, key: 'offline-key' })
+  const native = await createImage({ ...opts, key: 'must-not-use', native: async () => png })
+  assert.match(native.text, /Codex · ChatGPT/)
+  const fallback = await createImage({ ...opts, key: 'must-not-use', native: async () => { throw Error('offline') } })
+  assert.match(fallback.text, /Локальная обложка по шаблону/)
+  await assert.rejects(codexImage(cwd, '../../outside', null, 0))
+  assert.deepEqual(await codexImage(cwd, null, png.toString('base64'), 0), png)
   assert.deepEqual(models, ['gpt-image-2.6-flare'])
   assert.match(ai.text, /gpt-image-2.6-flare/)
   const other = await createImage({ ...opts, key: 'offline-key', imageModel: 'gpt-image-2.6-sunburst' })
@@ -71,6 +88,10 @@ try {
   await mkdir(outside)
   await writeFile(join(outside, 'secret.png'), png)
   await symlink(outside, join(cwd, 'link'), 'junction')
+  const thread = '01234567-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  await mkdir(join(cwd, 'generated_images'))
+  await symlink(outside, join(cwd, 'generated_images', thread), 'junction')
+  await assert.rejects(codexImage(cwd, thread, null, 0))
   await assert.rejects(media.ref(cwd, 'link/secret.png'))
   await unlink(clip)
   await rm(videos, { recursive: true })

@@ -128,6 +128,8 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
       </div>
       <div>
         <h3 className="section-heading">Генерация изображений</h3>
+        <p className="hint mb-3">В режиме Codex CLI генерация расходует лимиты ChatGPT. Можно прикрепить изображение как образец. При недоступности генератора или в деморежиме используется локальный шаблон.</p>
+        <p className="mb-2 text-sm font-medium">Модель для OpenAI API</p>
         <div className="relative">
           <select aria-label="Модель изображений" value={values.imageModel} disabled={busy}
             onChange={event => {
@@ -139,7 +141,7 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
           </select>
           <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted"/>
         </div>
-        <p className="hint">С сохранённым ключом генерация оплачивается через OpenAI API. Без ключа приложение создаёт обложку локально по шаблону.</p>
+        <p className="hint">Выбор применяется только в режиме API. Генерация по ключу оплачивается отдельно.</p>
       </div>
     </>}
   </form>

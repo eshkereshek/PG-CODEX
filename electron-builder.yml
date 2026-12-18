@@ -4,6 +4,8 @@ publish:
   owner: eshkereshek
   repo: PG-CODEX
 extraResources:
+  - from: scripts/mac-update.cjs
+    to: scripts/mac-update.cjs
   - from: node_modules/ffmpeg-static
     to: ffmpeg
     filter: [ffmpeg, ffmpeg.exe, "ffmpeg*.LICENSE", "ffmpeg*.README", LICENSE, README.md]

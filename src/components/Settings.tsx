@@ -165,7 +165,7 @@ export function Settings({ store, onClose, onReset, updates }: { updates: Update
           <p className="hint">{!cli ? 'Работа с Codex и ключами доступна в десктопном приложении.' :
             mode === 'demo' ? 'Ответы имитируются локально. Переписка деморежима хранится отдельно.' :
             mode === 'api' ? 'Используется ключ OpenAI только для этого запуска CLI. Вход в ChatGPT сохранится.' :
-            'Запросы используют текущий вход в ChatGPT. В контекст входят последние 14 сообщений чата.'}</p>
+            'Чат и генерация изображений используют лимиты ChatGPT. В контекст чата входят последние 14 сообщений.'}</p>
         </div>
         {cli && <div className="engine-frame">
           <div className="flex items-center gap-3">

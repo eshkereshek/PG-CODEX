@@ -19,7 +19,7 @@
   .sidebar .brand { padding-inline: 16px 13px; font-size: 18px }
   .sidebar .contact .text-muted { font-size: 12px }
   .sidebar .contact { gap: 12px }
-  .sidebar .group-button, .sidebar .sidebar-bottom button { font-size: 14px; padding-inline: 14px }
+  .sidebar .group-button, .sidebar .sidebar-bottom .nav-row { font-size: 14px; padding-inline: 14px }
   .topbar { padding: 0 14px 0 9px }
   #open-sidebar { margin-right: 7px }
   .chat-identity { gap: 10px }

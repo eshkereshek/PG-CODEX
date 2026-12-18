@@ -71,6 +71,12 @@ try {
       await by('Открыть боковое меню').waitFor({ state: 'hidden' })
     }
     await openSidebar()
+    await by('Лимиты Codex').click()
+    await page.locator('#usage-panel').waitFor()
+    await check('usage-' + width)
+    await page.keyboard.press('Escape')
+    await page.locator('#usage-panel').waitFor({ state: 'hidden' })
+    await sidebar.waitFor()
     await page.locator('.sidebar-bottom button').last().click()
     await by('Демо-режим').click()
     await check('engine-' + width)
