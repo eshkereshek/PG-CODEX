@@ -24,6 +24,20 @@ async function destination() {
   } catch { return }
 }
 
+// The release workflow ships a single arm64 slice. Reading the Mach-O
+// header avoids a runtime dependency on Xcode's lipo command.
+async function checkArm64(file) {
+  const handle = await fs.open(file, 'r')
+  try {
+    const header = Buffer.alloc(8)
+    const { bytesRead } = await handle.read(header, 0, header.length, 0)
+    // MH_MAGIC_64 followed by CPU_TYPE_ARM | CPU_ARCH_ABI64.
+    if (bytesRead !== 8 || header.readUInt32LE(0) !== 0xfeedfacf || header.readUInt32LE(4) !== 0x0100000c) {
+      throw Error('Expected an arm64 executable')
+    }
+  } finally { await handle.close() }
+}
+
 async function prepare(dmg, version, parent) {
   const stage = await fs.mkdtemp(path.join(parent, '.pagrysha-'))
   const mount = path.join(stage, 'disk')
@@ -43,7 +57,7 @@ async function prepare(dmg, version, parent) {
       const { stdout } = await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist])
       if (stdout.trim() !== expected) throw Error('Unexpected bundle metadata')
     }
-    await run('/usr/bin/lipo', ['-verify_arch', 'arm64', path.join(next, exe)])
+    await checkArm64(path.join(next, exe))
     await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', next], { timeout: 60000 })
     return stage
   } catch (e) {
@@ -152,4 +166,4 @@ async function finish() {
 }
 
 if (require.main === module) finish().catch(() => { process.exitCode = 1 })
-module.exports = { destination, prepare, replace, handoff, confirmLaunch }
+module.exports = { destination, checkArm64, prepare, replace, handoff, confirmLaunch }

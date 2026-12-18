@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { Updates, newer } from '../electron/updates.cjs'
-import { prepare, replace } from './mac-update.cjs'
+import { checkArm64, prepare, replace } from './mac-update.cjs'
 
 assert.ok(newer('v1.10.0', '1.9.9'))
 for (const tag of ['v1.4.99', 'v1.5.0', 'v1.6.1-beta', 'v1.6.0/../file.exe']) assert.ok(!newer(tag, '1.5.0'))
@@ -77,6 +77,13 @@ try {
     assert.deepEqual(await readFile(join(folder, name)), bytes)
   }
   console.log('Release checks, background staging, progress, cache tampering, SHA-256, restart guard, installer handoff and cleanup OK')
+  const binary = join(folder, 'Mach-O')
+  await writeFile(binary, Buffer.from('cffaedfe0c000001', 'hex'))
+  await checkArm64(binary)
+  await writeFile(binary, Buffer.from('cffaedfe07000001', 'hex'))
+  await assert.rejects(checkArm64(binary), /arm64/)
+  await writeFile(binary, 'short')
+  await assert.rejects(checkArm64(binary), /arm64/)
   const bundle = join(folder, 'Pagrysha Codex.app')
   const stage = await mkdtemp(join(folder, '.pagrysha-'))
   const next = join(stage, 'Pagrysha Codex.app')
