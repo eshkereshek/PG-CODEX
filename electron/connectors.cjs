@@ -1,4 +1,5 @@
 const analytics = require('./analytics.cjs')
+const gmail = require('./gmail.cjs')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
@@ -7,6 +8,7 @@ const { parseTOML } = require('toml-eslint-parser')
 const { check, UserError, readOptional, atomicWrite } = require('./storage.cjs')
 
 const presets = {
+  gmail: 'pagrysha_gmail',
   yandex: 'pagrysha_yandex', social: 'pagrysha_social',
   files: 'pagrysha_filesystem', calendar: 'pagrysha_calendar', web: 'pagrysha_web',
   ddg: 'pagrysha_ddg', you: 'pagrysha_you', postmypost: 'pagrysha_postmypost',
@@ -56,7 +58,7 @@ function publicServer(doc, name) {
   const base = { name, enabled: value.enabled !== false }
   const header = tablesFor(doc, name).find(t => t.resolvedKey.length === 2)
   const line = header && doc.text.slice(header.range[0]).split(/\r?\n/, 1)[0]
-  const kind = line?.match(/# Pagrysha (files|calendar|web|ddg|you|postmypost|yandex|social|custom)\s*$/)?.[1]
+  const kind = line?.match(/# Pagrysha (files|calendar|gmail|web|ddg|you|postmypost|yandex|social|custom)\s*$/)?.[1]
   // Never send existing private commands, arguments or env values to the window.
   if (!kind || (kind !== 'custom' && presets[kind] !== name)) return { ...base, kind: 'external' }
   if (kind === 'postmypost') return value.url === posting.url && value.bearer_token_env_var === posting.bearer_token_env_var
@@ -64,6 +66,7 @@ function publicServer(doc, name) {
   if (Object.hasOwn(analytics.fields, kind)) return { ...base, kind }
   if (Object.hasOwn(freeSearch, kind)) return { ...base, kind }
   if (kind === 'files') return { ...base, kind, folder: value.args?.at(-1) || '' }
+  if (kind === 'gmail') return { ...base, kind, credentials: value.env?.GMAIL_OAUTH_PATH || '', tokens: value.env?.GMAIL_TOKEN_PATH || '' }
   if (kind === 'calendar') return {
     ...base, kind, credentials: value.env?.GOOGLE_OAUTH_CREDENTIALS || '',
     tokens: value.env?.GOOGLE_CALENDAR_MCP_TOKEN_PATH || '',
@@ -92,6 +95,10 @@ function serialize(server, env) {
         enabled_tools: ['list_allowed_directories', 'list_directory', 'list_directory_with_sizes', 'directory_tree',
           'get_file_info', 'search_files', 'read_text_file', 'read_media_file', 'read_multiple_files'],
       }
+      break
+    case 'gmail':
+      check(localPath(server.credentials) && localPath(server.tokens), 'Укажите файл OAuth и путь к токену.')
+      fields = gmail.server(server)
       break
     case 'calendar':
       check(localPath(server.credentials), 'Укажите путь к credentials.json.')
@@ -210,6 +217,8 @@ class Connectors {
   }
   async read() {
     const { view } = await this.snapshot()
+    const mail = view.servers.find(s => s.kind === 'gmail')
+    if (mail) mail.authorized = await gmail.inspect(mail).then(info => Boolean(info.raw), () => false)
     const managed = view.servers.filter(s => Object.hasOwn(analytics.fields, s.kind))
     if (managed.length) {
       const { data } = await this.vault.read()
@@ -238,6 +247,11 @@ class Connectors {
     const target = patch.op === 'save' ? patch.server : current
     check(target)
     const enable = patch.op === 'toggle' ? patch.enabled : patch.op === 'save' && target.enabled
+    if (target.kind === 'gmail' && (enable || patch.op === 'save')) {
+      target.tokens ||= path.join(path.dirname(this.vault.file), 'gmail-token.json')
+      check(localPath(target.credentials) && localPath(target.tokens) && /\.json$/i.test(target.tokens), 'Укажите путь к credentials.json и отдельный JSON-файл токена.')
+      await gmail.inspect(target)
+    }
     if (enable && target.kind === 'files') check(localPath(target.folder) && (await fs.stat(target.folder).catch(() => null))?.isDirectory(), 'Папка не найдена.')
     if (enable && target.kind === 'calendar') check(localPath(target.credentials) && (await fs.stat(target.credentials).catch(() => null))?.isFile(), 'Файл credentials.json не найден.')
     if (enable && target.kind === 'web' && target.search !== 'fetch') {

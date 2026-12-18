@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, realpath } from 'node:fs/promises'
 import { join, delimiter } from 'node:path'
 import { tmpdir } from 'node:os'
 import { _electron } from 'playwright-core'
 import electron from 'electron'
 import { parseRoute } from '../electron/codex.cjs'
+import { makeSources } from './video-fixture.mjs'
 
 // Offline, isolated end-to-end test. Capture only requests sent to our synthetic CLI.
 const profile = await mkdtemp(join(tmpdir(), 'pagrysha-ui-'))
@@ -34,7 +35,17 @@ else {
     setTimeout(() => process.exit(0), 10000)
     return
   }
-  const answer = briefing ? JSON.stringify({ records: 'Реестр', content: 'План', traffic: 'Просмотры', ads: 'Расход' }) :
+  const video = prompt.includes('Каталог исходников: ')
+  let plan
+  if (video) {
+    const sources = JSON.parse(prompt.split('Каталог исходников: ')[1].split('\n')[0])
+    const id = name => sources.find(s => s.name.endsWith(name)).id
+    plan = { aspect: '9:16', clips: [{ source: id('Эксперт.mp4'), bottom: id('Вставка.mov'), seconds: 2 }],
+      summary: 'Эксперт сверху, второй ракурс снизу. Сохранил голос эксперта.' }
+  }
+  const answer = video ? JSON.stringify(plan) :
+    prompt.startsWith('Ты арт-директор') ? 'Утро без усталости' :
+    briefing ? JSON.stringify({ records: 'Реестр', content: 'План', traffic: 'Просмотры', ads: 'Расход' }) :
     router ? (prompt.includes('сбой') ? 'invalid' : '["petya"]') :
     '## Идея для Reels\n\nОдин тезис на ролик. Вот план съёмки.\n\n1. Начните с вопроса.\n2. Покажите пример.\n\n[Посмотреть пример](https://example.org/reels) и https://www.example.org/long/page?first=1&second=2'
   console.log(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: answer } }))
@@ -96,6 +107,9 @@ try {
   await click('Выбрать папку')
   await page.getByText(work, { exact: true }).waitFor()
   const model = page.getByLabel('Модель Codex')
+  const imageModel = page.getByLabel('Модель изображений')
+  assert.equal(await imageModel.inputValue(), 'gpt-image-2.6-flare')
+  await imageModel.selectOption('gpt-image-2.6-sunburst')
   assert.equal(await model.inputValue(), 'gpt-6.3-astra')
   assert.equal(await page.locator('.effort button').count(), 6)
   assert.match(await page.locator('.effort button[aria-pressed=true]').innerText(), /medium/)
@@ -112,6 +126,8 @@ try {
   assert.equal(prefs.cwd, work)
   assert.equal(prefs.model, 'model-test')
   assert.equal(prefs.effort, 'high')
+  assert.equal(prefs.imageModel, 'gpt-image-2.6-sunburst')
+  await assert.rejects(page.evaluate(() => window.desktop.preferences.setImageModel('other')))
   await assert.rejects(page.evaluate(() => window.desktop.preferences.setModel('bad model', 'low')))
   await assert.rejects(page.evaluate(() => window.desktop.preferences.setModel('ok', 'invalid')))
   console.log('Native folder, presets, custom model, effort and persistence OK')
@@ -224,6 +240,72 @@ try {
   await page.locator('.files').waitFor()
   await send('Проверь таблицу', 'Иван')
   assert.ok((await calls()).at(-1).prompt.includes(JSON.stringify(sheet)))
+  await button('Сценарий · Петя').last().click()
+  await page.locator('.bubble-header > span').filter({ hasText: 'Петя' }).first().waitFor()
+  assert.match((await calls()).at(-1).prompt, /Один тезис на ролик/)
+  assert.match((await calls()).at(-1).prompt, /Твоё имя — Петя/)
+  await click('Сделать обложку / картинку')
+  assert.ok((await input.inputValue()).startsWith('Сделай обложку'))
+  await page.evaluate(() => window.desktop.preferences.setModel('gpt-6.2-sol', 'low'))
+  await send('Сделай обложку для Reels «Утро без усталости»', 'Петя')
+  assert.ok((await calls()).at(-1).args.includes('workspace-write'))
+  await page.waitForFunction(() => document.querySelector('.media-preview img')?.naturalWidth === 1080)
+  await app.evaluate(({ shell, clipboard }) => {
+    shell.showItemInFolder = file => { globalThis.revealed = file }
+    clipboard.writeImage = img => { globalThis.copied = img.getSize() }
+  })
+  await click('Копировать')
+  await button('Скопировано').waitFor()
+  assert.deepEqual(await app.evaluate(() => globalThis.copied), { width: 1080, height: 1920 })
+  await click('Открыть в папке')
+  const resolved = await realpath(work)
+  assert.ok((await app.evaluate(() => globalThis.revealed)).startsWith(join(resolved, 'output', 'images')))
+  await makeSources(work)
+  await click('Исходники проекта')
+  await page.getByLabel('Поиск исходников').fill('Эксперт')
+  await page.getByRole('checkbox', { name: /Эксперт.mp4/ }).click()
+  await shot('project')
+  await click('Выбрать · 1')
+  await click('Убрать Эксперт.mp4')
+  const hasFFmpeg = await page.evaluate(() => window.desktop.media.ffmpeg())
+  assert.ok(hasFFmpeg, 'FFmpeg should ship with the application')
+  await click('Смонтировать Reels')
+  assert.ok((await input.inputValue()).startsWith('Смонтируй Reels'))
+  if (hasFFmpeg) {
+    await send('Смонтируй Reels: split-screen 9:16', 'Петя')
+    const montage = (await calls()).at(-1)
+    for (const flag of ['workspace-write', 'gpt-6.3-astra', 'model_reasoning_effort=high',
+      'sandbox_workspace_write.writable_roots=[]', 'sandbox_workspace_write.exclude_slash_tmp=true']) assert.ok(montage.args.includes(flag))
+    assert.equal(montage.cwd, work)
+    await page.locator('.agent-bubble .video-badge').filter({ hasText: '🎬 GPT-6.3 Astra • High' }).waitFor()
+    assert.ok(!montage.args.includes('--image'))
+    assert.match(montage.prompt, /Мои съёмки\/Камера\/Эксперт.mp4/)
+    await page.waitForFunction(() => document.querySelector('.media-preview video')?.videoHeight === 1920)
+    await page.locator('video').evaluate(async el => { await el.play(); el.currentTime = 1; el.pause() })
+    await click('Показать в папке')
+    assert.ok((await app.evaluate(() => globalThis.revealed)).startsWith(join(resolved, 'output', 'videos', 'edit-')))
+  }
+  await page.reload()
+  await page.waitForFunction(() => document.querySelector('.media-preview img')?.naturalWidth === 1080)
+  for (const width of [390, 1440]) {
+    await app.evaluate(({ BrowserWindow }, width) => {
+      BrowserWindow.getAllWindows()[0].setContentSize(width, width === 390 ? 844 : 900)
+    }, width)
+    await page.waitForFunction(width => window.innerWidth === width, width)
+    await page.waitForTimeout(300)
+    const overflow = await page.evaluate(() => [...document.querySelectorAll('body,.thread,.agent-bubble,.composer,.media-preview,.creative-actions,video,.media-preview img')]
+      .filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > window.innerWidth + 1)
+      .map(el => [el.tagName, el.className, el.scrollWidth, el.clientWidth]))
+    assert.deepEqual(overflow, [])
+    for (const media of ['img', ...(hasFFmpeg ? ['video'] : [])]) {
+      await page.locator('.media-preview ' + media).evaluate(el => el.closest('article').scrollIntoView({ block: 'center' }))
+      await shot(media + '-' + width)
+    }
+  }
+  await send('Предложи сценарий для Reels', 'Петя')
+  const after = (await calls()).at(-1)
+  assert.ok(after.args.includes('read-only') && after.args.includes('gpt-6.2-sol') && after.args.includes('model_reasoning_effort=low'))
+  console.log('Media previews, workspace isolation, model override, reload, 390/1440 layouts OK')
   await settings()
   await click('Вернуть папку приложения')
   await page.getByText(prefs.defaultFolder, { exact: true }).waitFor()

@@ -11,6 +11,9 @@ const dist = path.join(__dirname, '..', 'dist')
 protocol.registerSchemesAsPrivileged([{
   scheme: 'pagrysha',
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+}, {
+  scheme: 'pgmedia',
+  privileges: { standard: true, secure: true, stream: true },
 }])
 
 function createWindow() {

@@ -1,6 +1,8 @@
 const { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } = require('electron')
 const path = require('node:path')
-const { Codex } = require('./codex.cjs')
+const { Codex, findFFmpeg } = require('./codex.cjs')
+const { Media, intent } = require('./media.cjs')
+const { clipboard, nativeImage, protocol } = require('electron')
 const { Vault, UserError, check } = require('./storage.cjs')
 const { Connectors } = require('./connectors.cjs')
 const { pickFiles, pickPhoto } = require('./files.cjs')
@@ -13,7 +15,9 @@ function registerIPC(entry) {
   const vault = new Vault(root, safeStorage)
   const connectors = new Connectors(home, vault)
   const preferences = new Preferences(root)
-  const codex = new Codex(preferences, connectors)
+  const media = new Media(preferences, root)
+  const codex = new Codex(preferences, connectors, media)
+  protocol.handle('pgmedia', request => media.serve(request))
   const valid = event => !event.sender.isDestroyed() && event.senderFrame === event.sender.mainFrame &&
     event.senderFrame?.url === entry && BrowserWindow.fromWebContents(event.sender) !== null
 
@@ -38,6 +42,32 @@ function registerIPC(entry) {
   }
 
   handle('updates:version', () => app.getVersion())
+  handle('media:ffmpeg', async () => Boolean(await findFFmpeg()))
+  handle('media:sources', async () => {
+    const { cwd } = await preferences.read()
+    const rows = await require('./project.cjs').sources(cwd)
+    return rows.map(({ name, size, path, label }) => ({ name, size, path, label }))
+  })
+  handle('media:demo', async (_, text) => {
+    check(typeof text === 'string' && text.length <= 24000)
+    const kind = intent({ text })
+    if (!kind) return null
+    if (kind === 'video') return { text: 'В деморежиме монтаж недоступен. Для сборки MP4 на GPT-6.3 Astra выберите Codex CLI или OpenAI API в настройках.', media: [] }
+    const { cwd } = await preferences.read()
+    const image = await require('./images.cjs').createImage({ cwd, text, signal: new AbortController().signal, report: () => {} })
+    return { text: image.text, media: [await media.ref(cwd, image.file)] }
+  })
+  handle('media:reveal', async (_, key) => {
+    const { file } = await media.verify(key)
+    shell.showItemInFolder(file)
+  })
+  handle('media:copy', async (_, key) => {
+    const { file, mime } = await media.verify(key)
+    check(mime.startsWith('image/'))
+    const image = nativeImage.createFromPath(file)
+    check(!image.isEmpty(), 'Не удалось прочитать изображение.')
+    clipboard.writeImage(image)
+  })
   handle('updates:check', () => updates.check())
   handle('updates:install', (_, tag) => updates.install(tag))
   handle('link:open', async (_, href) => {
@@ -71,6 +101,8 @@ function registerIPC(entry) {
   })
   handle('preferences:resetFolder', () => queue(() => setFolder()))
   handle('preferences:model', (_, model, effort) => queue(() => preferences.setModel(model, effort)))
+  handle('preferences:imageModel', (_, model) => queue(() => preferences.setImageModel(model)))
+  handle('preferences:frames', (_, enabled) => queue(() => preferences.setFrames(enabled)))
   handle('preferences:search', (_, enabled) => queue(() => preferences.setSearch(enabled)))
   handle('skills:read', () => queue(async () => (await preferences.forChat()).skills))
   handle('skills:edit', (_, patch) => queue(() => preferences.editSkill(patch)))
@@ -107,10 +139,21 @@ function registerIPC(entry) {
     }
     return { ...await connectors.edit(revision, patch), cwd }
   }))
+  handle('gmail:login', async () => {
+    const server = (await connectors.read()).servers.find(s => s.kind === 'gmail')
+    await require('./gmail.cjs').login(server, url => shell.openExternal(url))
+    return { ...await connectors.read(), cwd: (await preferences.read()).cwd }
+  })
   handle('mcp:choose', async (event, kind) => {
+    if (kind === 'token') {
+      const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+        title: 'Отдельный токен Gmail', defaultPath: 'gmail-token.json', filters: [{ name: 'JSON', extensions: ['json'] }],
+      })
+      return result.canceled ? null : result.filePath
+    }
     check(kind === 'file' || kind === 'folder')
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), kind === 'file' ? {
-      title: 'Выберите файл Google Calendar', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }],
+      title: 'Выберите файл Google OAuth', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }],
     } : { title: 'Выберите папку базы знаний', properties: ['openDirectory'] })
     return result.canceled ? null : result.filePaths[0]
   })

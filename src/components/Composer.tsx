@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, LoaderCircle, Mic, Square, X } from 'lucide-react'
+import { ArrowUp, Clapperboard, FolderSearch, ImagePlus, LoaderCircle, Mic, Square, X } from 'lucide-react'
 import type { Attachment, FileCategory } from '../bridge'
-import { AttachMenu, FileIcon, sizeLabel } from './Attachments'
+import { AttachMenu, FileIcon, ProjectSources, sizeLabel } from './Attachments'
 import type { Store } from '../services/workspace'
 import { startDictation } from '../services/dictation'
-import { IconButton } from './UI'
+import { Button, IconButton } from './UI'
 
 export type Draft = { text: string; files: Attachment[] }
 export const blank: Draft = { text: '', files: [] }
@@ -19,6 +19,7 @@ export function Composer({ store, draft, change, onSend, hidden }: {
   const [voice, setVoice] = useState<'idle' | 'loading' | 'recording'>('idle')
   const [volume, level] = useState(0)
   const [reading, setReading] = useState(false)
+  const [project, setProject] = useState(false)
   const mounted = useRef(true)
   const busy = !!working[current]
   const { text, files } = draft
@@ -89,8 +90,25 @@ export function Composer({ store, draft, change, onSend, hidden }: {
   }
   const placeholder = voice === 'loading' ? 'Подготовка диктовки…' : voice === 'recording' ? 'Слушаю…' :
     selected ? 'Напишите сообщение…' : 'Напишите команде…'
+  function prepare(prompt: string) {
+    change({ files, text: prompt + text.replace(/^(Смонтируй Reels|Сделай обложку)[:\s]*/i, '') })
+    input.current?.focus()
+  }
   return <div className="composer-wrap">
     <div className="composer" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void attach(e.dataTransfer.files) }}>
+      {current === 'petya' && !busy && voice === 'idle' && <div className="creative-actions">
+        <Button className="chip" onClick={() => prepare('Смонтируй Reels: ')}><Clapperboard size={15}/>Смонтировать Reels</Button>
+        <Button className="chip" onClick={() => prepare('Сделай обложку: ')}><ImagePlus size={15}/>Сделать обложку / картинку</Button>
+        {window.desktop?.media && <Button className="chip project-open" aria-label="Исходники проекта"
+          title="Исходники проекта" disabled={reading} onClick={() => setProject(true)}>
+          <FolderSearch size={15}/><span>Исходники проекта</span>
+        </Button>}
+      </div>}
+      {project && <ProjectSources files={files} close={() => setProject(false)} onPick={items => {
+        change({ files: items, text: text || 'Смонтируй Reels: ' })
+        setProject(false)
+        requestAnimationFrame(() => input.current?.focus())
+      }}/>}
       {!!files.length && <div className="files">
         {files.map((f, i) => <span key={i} title={f.path || f.name}>
           <span className="file-icon"><FileIcon name={f.name}/></span>

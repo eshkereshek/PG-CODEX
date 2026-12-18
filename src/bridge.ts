@@ -6,7 +6,8 @@ export type FileCategory = 'documents' | 'sheets' | 'media' | 'any'
 export type Attachment = { name: string; size: number; path?: string; text?: string }
 export type CodexModel = { id: string; label: string; efforts: Effort[] }
 export type Effort = 'none' | 'minimal' | 'ultra' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent'
-export type AgentPreferences = { cwd: string; defaultFolder: string; model: string; effort: Effort; liveSearch: boolean }
+export type ImageModel = 'gpt-image-2.6-flare' | 'gpt-image-2.6-sunburst'
+export type AgentPreferences = { cwd: string; defaultFolder: string; model: string; effort: Effort; liveSearch: boolean; imageModel: ImageModel; shareFrames: boolean }
 export type KeyName = 'openai' | 'tavily' | 'brave' | 'postmypost'
 export type KeyState = Record<KeyName, boolean>
 export type CliStatus = {
@@ -28,8 +29,10 @@ export type ChatPayload = {
   text: string
   files: Omit<Attachment, 'size'>[]
 }
+export type MediaRef = { key: string; name: string; type: 'video' | 'image' }
 export type ChatResult = {
-  replies: { id: string; text: string }[]
+  replies: { id: string; text: string; media?: MediaRef[] }[]
+  videoMode?: boolean
   elapsed: number
   trace: string[]
 }
@@ -39,7 +42,8 @@ export type Server = {
   name: string
   saved?: string[]
   identifiers?: Record<string, string>
-  kind: 'social' | 'yandex' | 'files' | 'calendar' | 'web' | 'ddg' | 'you' | 'postmypost' | 'custom' | 'external'
+  kind: 'social' | 'yandex' | 'files' | 'calendar' | 'gmail' | 'web' | 'ddg' | 'you' | 'postmypost' | 'custom' | 'external'
+  authorized?: boolean
   enabled: boolean
   folder?: string
   credentials?: string
@@ -57,6 +61,13 @@ export type ConfigView = { path: string; revision: string; servers: Server[]; cw
 export type IPCResult<T> = { ok: true; data: T } | { ok: false; error: string }
 export type Release = { current: string; tag?: string; available: boolean; ready?: boolean; notes?: string; note?: string }
 export interface Desktop {
+  media: {
+    ffmpeg(): Promise<boolean>
+    sources(): Promise<(Attachment & { label: string })[]>
+    reveal(key: string): Promise<void>
+    copy(key: string): Promise<void>
+    demo(text: string): Promise<{ text: string; media: MediaRef[] } | null>
+  }
   updates: {
     version(): Promise<string>
     check(): Promise<Release>
@@ -76,6 +87,8 @@ export interface Desktop {
     chooseFolder(): Promise<AgentPreferences>
     resetFolder(): Promise<AgentPreferences>
     setModel(model: string, effort: Effort): Promise<AgentPreferences>
+    setImageModel(model: ImageModel): Promise<AgentPreferences>
+    setFrames(enabled: boolean): Promise<AgentPreferences>
     setSearch(enabled: boolean): Promise<AgentPreferences>
   }
   control: (action: 'minimize' | 'maximize' | 'close') => void
@@ -92,7 +105,8 @@ export interface Desktop {
     collect(): Promise<{ sources?: Record<string, Record<string, unknown>>; hints: string[]; collected_at?: string }>
     read(): Promise<ConfigView>
     edit(revision: string, patch: ServerEdit): Promise<ConfigView>
-    choose(kind: 'file' | 'folder'): Promise<string | null>
+    choose(kind: 'file' | 'folder' | 'token'): Promise<string | null>
+    gmailLogin(): Promise<ConfigView>
     keys(): Promise<KeyState>
     key(name: KeyName, value: string | null): Promise<KeyState>
   }

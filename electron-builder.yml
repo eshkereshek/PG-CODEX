@@ -4,6 +4,11 @@ publish:
   owner: eshkereshek
   repo: PG-CODEX
 extraResources:
+  - from: node_modules/ffmpeg-static
+    to: ffmpeg
+    filter: [ffmpeg, ffmpeg.exe, "ffmpeg*.LICENSE", "ffmpeg*.README", LICENSE, README.md]
+  - from: scripts/gmail.cjs
+    to: scripts/gmail.cjs
   - from: scripts/fetch_analytics.py
     to: scripts/fetch_analytics.py
 productName: Pagrysha Codex

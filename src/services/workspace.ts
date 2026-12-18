@@ -17,7 +17,7 @@ type Workspace = {
   mode: Mode
 }
 type Working = { agent: string; status: AgentStatus; steps?: string[] }
-type SendOptions = { chat?: string; text?: string; files?: Attachment[]; action?: Action; to?: string }
+type SendOptions = { chat?: string; text?: string; files?: Attachment[]; action?: Action; to?: string; source?: Message }
 const empty: Message[] = []
 
 function initial(): Workspace {
@@ -98,6 +98,12 @@ function load() {
       const data: Workspace = JSON.parse(raw)
       data.otherChats ??= {}
       migrateTeam(data)
+      // Bring the previous default prompts up to date without replacing personal edits.
+      for (const agent of data.agents) {
+        const preset = defaultAgents.find(item => item.id === agent.id)
+        if (preset && ['petya', 'vasya', 'igor'].includes(agent.id) &&
+          agent.prompt === preset.prompt.split('\n\n').slice(1).join('\n\n')) agent.prompt = preset.prompt
+      }
       if (defaultAgents.every(a => data.agents.some(b => a.id === b.id)) &&
           data.agents.every(a => a.name && a.avatar?.shape && a.avatar.color && a.prompt && a.role) &&
           Object.values(data.chats).every(messages => Array.isArray(messages) && messages.every(m => typeof m.text === 'string'))) {
@@ -162,7 +168,7 @@ export function useWorkspace() {
     })
   }
 
-  function send({ chat = current, text, files, action, to }: SendOptions) {
+  function send({ chat = current, text, files, action, to, source }: SendOptions) {
     if (runs.current.has(chat)) return false
     const participants = chat === team && !to ? agents : agents.filter(a => a.id === (to || chat))
     if (!participants.length) return false
@@ -175,7 +181,7 @@ export function useWorkspace() {
     const controller = new AbortController()
     runs.current.set(chat, controller)
     const request = {
-      input: { ...input, files }, action, history: chats[chat] || [], participants,
+      input: { ...input, files }, action, history: [...chats[chat] || [], ...(source ? [source] : [])], participants,
       team: chat === team && !to,
     }
     void providers[data.mode].run(request, event => {

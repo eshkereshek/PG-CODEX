@@ -174,6 +174,27 @@ time { white-space: nowrap; font-size: 11.5px; font-weight: 430; color: var(--di
 .chip svg { color: var(--accent-ink) }
 .chip:hover:not(:disabled) { background: var(--tint); color: var(--accent-ink); border-color: var(--tint-edge) }
 .chip:disabled { opacity: .67 }
+.creative-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px }
+.project-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: 42vh; overflow: auto; margin: 14px 0 }
+.project-sources button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: var(--secondary); font-size: 13px; border: 1px solid transparent }
+.project-sources button:hover { background: var(--hover) }
+.project-sources button[aria-checked=true] { border-color: var(--tint-edge); background: var(--tint); color: var(--accent-ink) }
+.project-sources button:disabled { opacity: .46 }
+.project-sources small { margin-top: 3px; font-size: 12px }
+@media (max-width: 860px) {
+  .project-open span { display: none }
+}
+.video-badge { width: fit-content; max-width: 100%; color: var(--accent-ink); background: var(--tint); border: 1px solid var(--tint-edge); font-size: 12px; font-weight: 550; border-radius: 999px; padding: 4px 10px; margin: 6px 0 10px }
+.media-preview { margin-top: 12px; max-width: 100%; width: min(460px, 100%); min-width: 0 }
+.media-preview :is(video, img) { display: block; width: 100%; max-width: 100%; min-width: 0; max-height: clamp(210px, 46vh, 480px); object-fit: contain; background: #10100f; border-radius: 13px }
+.media-preview figcaption { margin-top: 10px; color: var(--secondary); font-size: 12px }
+.media-preview figcaption span { text-align: right }
+@media (max-width: 500px) { .media-preview figcaption span { display: none } }
+@media (max-width: 500px) {
+  .creative-actions { gap: 4px }
+  .creative-actions .chip { font-size: 11px; padding-inline: 7px; gap: 4px }
+  .media-preview .chip { font-size: 11px; gap: 4px; padding-inline: 7px }
+}
 .script-card, .script-banner { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; color: #fff9ee; text-align: left; width: 100%; min-height: 104px; background: #3a302a url(/morning.svg) center/cover; padding: 13px 18px; gap: 4px; border-radius: 12px; margin-top: 14px; box-shadow: inset 0 0 0 1px #ffffff13; isolation: isolate; overflow: hidden }
 .script-card:hover { box-shadow: inset 0 0 0 1px #fed9808c, 0 4px 16px #0001 }
 .open-script { display: grid; place-items: center; width: 29px; height: 29px; position: absolute; top: 12px; right: 12px; border-radius: 50%; background: #1717145e; color: white; border: 1px solid #fff4; backdrop-filter: blur(7px); transition: transform .2s }

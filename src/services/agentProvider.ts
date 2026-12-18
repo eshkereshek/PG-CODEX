@@ -1,5 +1,5 @@
 import type { Agent, AgentStatus } from '../config/agents'
-import type { Attachment, ChatPayload, Mode } from '../bridge'
+import type { Attachment, ChatPayload, MediaRef, Mode } from '../bridge'
 import { fallbackAgent, mentioned } from './routing'
 import briefingSections from '../../electron/briefing.json'
 
@@ -7,6 +7,8 @@ export type { Attachment }
 export type Action = 'trends' | 'script' | 'plan' | 'budget' | 'hooks' | 'more' | 'brief' | 'intro'
 export type Speaker = Pick<Agent, 'id' | 'name' | 'role' | 'avatar'>
 export type Reply = {
+  media?: MediaRef[]
+  videoMode?: boolean
   text: string
   trace: string[]
   actions: Action[]
@@ -14,6 +16,8 @@ export type Reply = {
   tasks?: { text: string; done: boolean }[]
 }
 export interface Message {
+  media?: MediaRef[]
+  videoMode?: boolean
   id: string
   at: number
   text: string
@@ -226,6 +230,17 @@ function selectParticipants({ input, participants, team, action }: Request, demo
 export class MockAgentProvider implements IAgentProvider {
   async run(request: Request, emit: (event: Event) => void, signal: AbortSignal) {
     const { participants } = selectParticipants(request, true)
+    if (!request.action && window.desktop?.media) {
+      const start = performance.now()
+      emit({ type: 'status', agent: participants[0].id, status: 'thinking' })
+      const local = await window.desktop.media.demo(request.input.text)
+      signal.throwIfAborted()
+      if (local) {
+        const reply = { ...local, trace: [local.media.length ? 'Создан локальный PNG' : 'Демо-режим'], actions: [] }
+        emit({ type: 'message', message: messageFrom(participants[0], reply, ((performance.now() - start) / 1000).toFixed(1)) })
+        return
+      }
+    }
     request = { ...request, participants, team: participants.length > 1 }
     if (request.action === 'brief') {
       signal.throwIfAborted()
@@ -263,7 +278,8 @@ export class CodexAgentProvider implements IAgentProvider {
       agents: participants.map(({ id, name, role, prompt }) => ({ id, name, role, prompt })),
       files: input.files?.map(({ name, text, path }) => ({ name, text, path })) || [],
       history: history.slice(-14).map(message => ({
-        speaker: message.speaker?.name || 'Пользователь', text: message.text.slice(0, 4000),
+        speaker: message.speaker?.name || 'Пользователь',
+        text: [message.text, ...(message.media || []).map(item => item.name)].join('\n').slice(0, 4000),
       })),
     }
     const off = cli.onProgress(event => {
@@ -273,16 +289,20 @@ export class CodexAgentProvider implements IAgentProvider {
     signal.addEventListener('abort', cancel, { once: true })
     try {
       emit({ type: 'status', agent: team ? 'team' : participants[0].id, status: 'thinking' })
-      const { replies, trace, elapsed } = await cli.chat(payload)
+      const { replies, trace, elapsed, videoMode } = await cli.chat(payload)
       signal.throwIfAborted()
       for (const reply of replies) {
         const agent = participants.find(a => a.id === reply.id)
         if (!agent) continue
         emit({ type: 'status', agent: agent.id, status: 'speaking' })
-        const actions: Action[] = payload.briefing ? [] : ['more']
-        if (!payload.briefing && /reels|рилс|ролик/i.test(reply.text)) actions.push(agent.id === 'ivan' ? 'script' : 'hooks')
-        else if (!payload.briefing && /задач|расписани|план на/i.test(reply.text)) actions.push('plan')
-        const message = messageFrom(agent, { text: reply.text, trace, actions }, (elapsed / 1000).toFixed(1))
+        const actions: Action[] = []
+        if (!payload.briefing && !reply.media?.length) {
+          actions.push('more')
+          if (agent.id === 'ivan' && /новост|тренд|инфоповод|reels|рилс|ролик/i.test(reply.text + input.text)) actions.push('script')
+          else if (/reels|рилс|ролик/i.test(reply.text)) actions.push('hooks')
+          else if (/задач|расписани|план на/i.test(reply.text)) actions.push('plan')
+        }
+        const message = messageFrom(agent, { text: reply.text, trace, actions, media: reply.media, videoMode }, (elapsed / 1000).toFixed(1))
         emit({ type: 'message', message })
       }
     } finally {

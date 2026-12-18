@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Brain, Check, ChevronDown, FolderOpen, Gauge, Lightbulb, LoaderCircle, Orbit, RotateCcw, Sparkles, Telescope, Zap } from 'lucide-react'
-import type { AgentPreferences, CodexModel, Effort } from '../bridge'
+import type { AgentPreferences, CodexModel, Effort, ImageModel } from '../bridge'
 import { Button, IconButton } from './UI'
 
 const presets = [
@@ -20,6 +20,7 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
   const efforts = (id: string) => models.find(m => m.id === id)?.efforts || []
   const api = window.desktop!.preferences
   const [values, setValues] = useState<AgentPreferences>()
+  const [ffmpeg, setFFmpeg] = useState<boolean>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [custom, setCustom] = useState<string>()
@@ -32,6 +33,7 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
     finally { setBusy(false) }
   }
   useEffect(() => {
+    void window.desktop?.media?.ffmpeg().then(setFFmpeg).catch(() => setFFmpeg(false))
     void save(async () => {
       const [current, rows] = await Promise.all([api.read(), window.desktop!.codex.models().catch(() => [])])
       const catalog = rows.length ? rows : presets.map(m => ({ ...m, efforts: [] }))
@@ -73,6 +75,17 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
             disabled={busy}>Выбрать папку</Button>
         </div>
         <p className="hint">Codex и Filesystem работают в этой папке. В AGENTS.md сохраняются правила и активные навыки.</p>
+        <p className="hint">При монтаже Astra видит имена и параметры медиа из подпапок проекта. Результаты сохраняются в output/videos и output/images.</p>
+        {ffmpeg !== undefined && <p className="hint select-text">{ffmpeg ? 'FFmpeg готов к монтажу' :
+          'FFmpeg не найден. Установите его командой ' + (window.desktop!.platform === 'win32' ? 'winget install Gyan.FFmpeg' : 'brew install ffmpeg') + ' и перезапустите приложение.'}</p>}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3>Показывать Astra кадры исходников</h3>
+          <p className="hint !mt-1">Для подбора по содержанию отправлять модели уменьшенные кадры до шести исходников. При ручном выборе только из отмеченных файлов.</p>
+        </div>
+        <button type="button" className="settings-switch" role="switch" aria-label="Показывать Astra кадры исходников"
+          disabled={busy} aria-checked={values.shareFrames} onClick={() => void save(() => api.setFrames(!values.shareFrames))}><span/></button>
       </div>
       <div className="flex items-center justify-between gap-3">
         <div>
@@ -111,7 +124,22 @@ export function AgentSettings({ onClose }: { onClose: () => void }) {
             <Icon size={16}/><span>{label}<small>{effort}</small></span>
           </Button>)}
         </div>
-        <p className="hint model-tip"><Lightbulb size={16}/>Совет: готовьте сложный запрос на 6.2 Sol (Очень высокий), а финальное выполнение и монтаж запускайте на 6.3 Astra (Высокий / Очень высокий)</p>
+        <p className="hint model-tip"><Lightbulb size={16}/>Для монтажа автоматически включается GPT-6.3 Astra High. Выбранная здесь модель остаётся для остальных задач.</p>
+      </div>
+      <div>
+        <h3 className="section-heading">Генерация изображений</h3>
+        <div className="relative">
+          <select aria-label="Модель изображений" value={values.imageModel} disabled={busy}
+            onChange={event => {
+              const model = event.target.value as ImageModel
+              void save(() => api.setImageModel(model))
+            }}>
+            <option value="gpt-image-2.6-flare">GPT Image 2.6 Flare</option>
+            <option value="gpt-image-2.6-sunburst">GPT Image 2.6 Sunburst</option>
+          </select>
+          <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted"/>
+        </div>
+        <p className="hint">С сохранённым ключом генерация оплачивается через OpenAI API. Без ключа приложение создаёт обложку локально по шаблону.</p>
       </div>
     </>}
   </form>

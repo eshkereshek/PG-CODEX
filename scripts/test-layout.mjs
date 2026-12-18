@@ -104,7 +104,7 @@ try {
     await tab('Коннекторы MCP')
     await page.locator('.new-server:not(:disabled)').waitFor()
     await check('mcp-' + width)
-    for (const name of ['Настроить Соцсети', 'Настроить Яндекс.Директ', 'Настроить Google Calendar', 'Настроить Postmypost MCP', 'Настроить Web Search / Fetch', 'Добавить свой MCP-сервер']) {
+    for (const name of ['Настроить Соцсети', 'Настроить Яндекс.Директ', 'Настроить Google Calendar', 'Настроить Gmail API', 'Настроить Postmypost MCP', 'Настроить Web Search / Fetch', 'Добавить свой MCP-сервер']) {
       await by(name).click()
       await page.locator('.connector-editor').waitFor()
       await check(name + ' ' + width, false)

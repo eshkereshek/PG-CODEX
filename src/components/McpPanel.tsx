@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Mail } from 'lucide-react'
 import { ChartNoAxesCombined, Users, CalendarDays, Cable, ChevronRight, FileSearch, FolderOpen, Globe2, KeyRound, Plus, RefreshCw, Search, Send, Trash2, X } from 'lucide-react'
 import type { ConfigView, KeyState, Server, ServerEdit } from '../bridge'
 import { Button, Confirm, IconButton, Modal } from './UI'
@@ -19,6 +20,7 @@ const presets: Server[] = [
   { name: 'pagrysha_filesystem', kind: 'files', enabled: false },
   { name: 'pagrysha_postmypost', kind: 'postmypost', enabled: false },
   { name: 'pagrysha_calendar', kind: 'calendar', enabled: false },
+  { name: 'pagrysha_gmail', kind: 'gmail', enabled: false },
   { name: 'pagrysha_ddg', kind: 'ddg', enabled: true },
   { name: 'pagrysha_you', kind: 'you', enabled: false },
   { name: 'pagrysha_web', kind: 'web', enabled: false, search: 'fetch' },
@@ -29,6 +31,7 @@ const info = {
   files: { title: 'Filesystem', hint: 'Рабочая папка агентов · только чтение', Icon: FolderOpen },
   postmypost: { title: 'Postmypost MCP', hint: 'Автопостинг и аналитика · нужен API Key', Icon: Send },
   calendar: { title: 'Google Calendar', hint: 'Расписание и события · требуется credentials.json', Icon: CalendarDays },
+  gmail: { title: 'Gmail API', hint: 'Важные письма и счета · только чтение', Icon: Mail },
   ddg: { title: 'DuckDuckGo Search MCP', hint: 'Без ключа · при первом запуске npx загрузит пакет', Icon: Search },
   you: { title: 'You.com Free Search MCP', hint: 'Поиск и чтение страниц · до 100 запросов в сутки без ключа', Icon: FileSearch },
   web: { title: 'Web Search / Fetch', hint: 'Поиск и чтение страниц для Ивана', Icon: Globe2 },
@@ -43,7 +46,8 @@ function Toggle({ name, value, disabled, toggle }: { name: string; value: boolea
     aria-checked={value} disabled={disabled} onClick={toggle}><span/></button>
 }
 
-function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
+function ServerEditor({ initial, existing, save, close, keys, onKeys, calendar }: {
+  calendar?: string
   initial: Server; existing: boolean; save: (patch: ServerEdit) => Promise<void>
   close: () => void; keys?: KeyState; onKeys: () => void
 }) {
@@ -94,7 +98,7 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
           onChange={e => change({ [field]: e.target.value })}/>
         <IconButton title={`Выбрать файл · ${text}`} onClick={async () => {
           try {
-            const value = await api().choose('file')
+            const value = await api().choose(kind === 'gmail' && field === 'tokens' ? 'token' : 'file')
             if (value) change({ [field]: value })
           } catch (e) { setError((e as Error).message) }
         }}><FolderOpen size={18}/></IconButton>
@@ -130,6 +134,14 @@ function ServerEditor({ initial, existing, save, close, keys, onKeys }: {
         </label>
         <p className="hint">Для автопостинга подключите соцсети в проекте Postmypost. Согласуйте с агентом текст, аккаунты, дату и время публикации.</p>
         <p className="hint">Приложение хранит ключ в зашифрованном виде на этом устройстве. Удалить его можно в разделе «API-ключи».</p>
+      </>}
+      {kind === 'gmail' && <>
+        <p className="hint">Включите Gmail API в том же проекте Google Cloud, что и Календарь.</p>
+        {pathField('credentials', 'OAuth Desktop · credentials.json')}
+        <Button className="secondary compact-btn" disabled={!calendar}
+          onClick={() => change({ credentials: calendar })}>Взять ключ от Google Calendar</Button>
+        {pathField('tokens', 'Отдельный файл токена Gmail')}
+        <p className="hint">Оставьте поле пустым, чтобы хранить токен в профиле приложения. После сохранения нажмите «Войти в Gmail» в списке коннекторов. Черновики остаются в чате.</p>
       </>}
       {kind === 'calendar' && <>
         {pathField('credentials', 'Файл OAuth · credentials.json')}
@@ -203,6 +215,14 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editor, edit] = useState<Server>()
+  const [signingIn, setSigningIn] = useState(false)
+  async function gmailLogin() {
+    setSigningIn(true)
+    setError('')
+    try { setConfig(await api().gmailLogin()) }
+    catch (e) { setError((e as Error).message) }
+    finally { setSigningIn(false) }
+  }
   function refresh() {
     setError('')
     setBusy(true)
@@ -226,7 +246,7 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
     if (server.kind === 'postmypost' && !server.enabled && !keys?.postmypost) return edit({ ...server, enabled: true })
     let patch: ServerEdit = { op: 'toggle', name: server.name, enabled: !server.enabled }
     if (!lookup(server.name)) {
-      if (server.kind === 'calendar') return edit({ ...server, enabled: true })
+      if (server.kind === 'calendar' || server.kind === 'gmail') return edit({ ...server, enabled: true })
       patch = { op: 'save', server: { ...server, enabled: !server.enabled }, create: true }
     }
     void save(patch).catch(e => setError(e.message))
@@ -245,7 +265,8 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
     {rows.map(server => {
       const { Icon, title, hint } = info[server.kind]
       const name = title || server.name
-      const extra = server.kind === 'postmypost' && keys?.postmypost ? 'Автопостинг и аналитика · ключ сохранён' :
+      const extra = server.kind === 'gmail' && server.enabled ? (server.authorized ? 'Вход выполнен · только чтение' : 'Требуется вход') :
+        server.kind === 'postmypost' && keys?.postmypost ? 'Автопостинг и аналитика · ключ сохранён' :
         server.credentials || (server.kind === 'web' && lookup(server.name) && providers[server.search || 'fetch']) || hint
       const editable = !['external', 'files', 'ddg', 'you'].includes(server.kind)
       return <div key={server.name} className="connector-card connector-row">
@@ -253,6 +274,10 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
         <div className="min-w-0 flex-1">
           <h3 className="truncate">{name}</h3>
           <p className="truncate" title={extra}>{extra}</p>
+          {server.kind === 'gmail' && server.enabled && <Button className="secondary compact-btn mt-2"
+            disabled={busy || signingIn} onClick={() => void gmailLogin()}>
+            {signingIn ? 'Ожидаем Google…' : server.authorized ? 'Войти повторно' : 'Войти в Gmail'}
+          </Button>}
           {server.kind === 'files' && config && <p className="truncate select-text" title={config.cwd}>{config.cwd}</p>}
         </div>
         {editable && <IconButton title={`Настроить ${name}`} disabled={busy || !config} onClick={() => edit(server)}><ChevronRight size={17}/></IconButton>}
@@ -262,6 +287,7 @@ export function McpPanel({ keys, onKeys, refreshKeys }: {
     <Button className="new-server" disabled={!config || busy}
       onClick={() => edit({ name: '', kind: 'custom', enabled: true, command: 'npx' })}><Plus size={16}/>Добавить свой MCP-сервер</Button>
     <p className="hint">DuckDuckGo по умолчанию включён для Pagrysha. Переключатели сразу меняют общий config.toml. При отключённом живом поиске поисковые серверы Pagrysha приостанавливаются до его включения.</p>
-    {editor && <ServerEditor initial={editor} existing={!!lookup(editor.name)} save={save} close={() => edit(undefined)} keys={keys} onKeys={onKeys}/>}
+    {editor && <ServerEditor initial={editor} calendar={lookup('pagrysha_calendar')?.credentials}
+      existing={!!lookup(editor.name)} save={save} close={() => edit(undefined)} keys={keys} onKeys={onKeys}/>}
   </section>
 }

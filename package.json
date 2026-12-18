@@ -1,7 +1,7 @@
 {
   "name": "pagrysha-codex",
   "productName": "Pagrysha Codex",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Персональная команда ИИ-агентов для работы и жизни",
   "author": "Pagrysha",
   "private": true,
@@ -20,7 +20,7 @@
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:mac": "npm run build && electron-builder --mac --arm64",
-    "test": "node scripts/test-updates.mjs && node scripts/smoke.mjs && node scripts/test-connectors.mjs && node scripts/test-desktop.mjs && node scripts/test-skills.mjs && node scripts/test-appearance.mjs && node scripts/test-layout.mjs",
+    "test": "node scripts/test-media.mjs && node scripts/test-video.mjs && node scripts/test-updates.mjs && node scripts/smoke.mjs && node scripts/test-connectors.mjs && node scripts/test-desktop.mjs && node scripts/test-skills.mjs && node scripts/test-appearance.mjs && node scripts/test-layout.mjs",
     "test:live": "node scripts/check-live.mjs"
   },
   "devDependencies": {
@@ -35,6 +35,7 @@
     "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "fflate": "^0.8.4",
+    "ffmpeg-static": "5.3.0",
     "framer-motion": "^12.23.0",
     "lucide-react": "^0.552.0",
     "playwright-core": "^1.60.0",
@@ -43,7 +44,6 @@
     "react-dom": "18.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "sharp": "^0.34.3",
     "tailwindcss": "^3.4.17",
     "tar-stream": "^3.3.0",
     "typescript": "~5.9.2",
@@ -51,6 +51,7 @@
     "vosk-browser": "^0.0.8"
   },
   "dependencies": {
+    "sharp": "^0.34.5",
     "smol-toml": "^1.9.1",
     "toml-eslint-parser": "^1.0.3"
   }

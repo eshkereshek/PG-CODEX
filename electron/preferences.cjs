@@ -5,6 +5,8 @@ const { check, UserError, readOptional, atomicWrite } = require('./storage.cjs')
 const { loadSkills, editSkills } = require('./skills.cjs')
 const { syncInstructions } = require('./instructions.cjs')
 
+const imageModels = ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst']
+
 function checkModel(model, effort) {
   check(typeof model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,99}$/.test(model),
     'В имени модели допустимы латинские буквы, цифры, точка, дефис, подчёркивание и косая черта.')
@@ -33,7 +35,8 @@ class Preferences {
     const { model = 'gpt-6.3-astra', effort = 'medium', liveSearch = true } = data
     check(typeof liveSearch === 'boolean')
     checkModel(model, effort)
-    return { raw, data: { cwd, model, effort, liveSearch, skills: loadSkills(data.skills) } }
+    const imageModel = imageModels.includes(data.imageModel) ? data.imageModel : imageModels[0]
+    return { raw, data: { cwd, model, effort, liveSearch, imageModel, shareFrames: data.shareFrames === true, skills: loadSkills(data.skills) } }
   }
 
   async read() {
@@ -72,6 +75,16 @@ class Preferences {
     return this.update({ liveSearch })
   }
 
+  async setImageModel(imageModel) {
+    check(imageModels.includes(imageModel), 'Выберите Flare или Sunburst.')
+    return this.update({ imageModel })
+  }
+
+  async setFrames(shareFrames) {
+    check(typeof shareFrames === 'boolean')
+    return this.update({ shareFrames })
+  }
+
   async editSkill(patch) {
     const data = await this.read()
     const skills = editSkills(data.skills, patch)
@@ -80,4 +93,4 @@ class Preferences {
     return (await this.update({ skills })).skills
   }
 }
-module.exports = { Preferences, checkModel }
+module.exports = { Preferences, checkModel, imageModels }

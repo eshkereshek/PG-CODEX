@@ -25,6 +25,8 @@ connector-keys.bin*
 credentials*.json
 client_secret*.json
 *tokens.json
+*token.json
+output/
 *.sqlite*
 *.session
 .npmrc

@@ -14,6 +14,13 @@ function listen<T>(channel: string, callback: (value: T) => void) {
 }
 
 const desktop: Desktop = {
+  media: {
+    ffmpeg: () => invoke('media:ffmpeg'),
+    sources: () => invoke('media:sources'),
+    reveal: key => invoke('media:reveal', key),
+    copy: key => invoke('media:copy', key),
+    demo: text => invoke('media:demo', text),
+  },
   updates: {
     version: () => invoke('updates:version'),
     check: () => invoke('updates:check'),
@@ -33,6 +40,8 @@ const desktop: Desktop = {
     chooseFolder: () => invoke('preferences:folder'),
     resetFolder: () => invoke('preferences:resetFolder'),
     setModel: (model, effort) => invoke('preferences:model', model, effort),
+    setImageModel: model => invoke('preferences:imageModel', model),
+    setFrames: enabled => invoke('preferences:frames', enabled),
     setSearch: enabled => invoke('preferences:search', enabled),
   },
   control: action => ipcRenderer.send('window-action', action),
@@ -46,6 +55,7 @@ const desktop: Desktop = {
     onProgress: callback => listen('codex:progress', callback),
   },
   connectors: {
+    gmailLogin: () => invoke('gmail:login'),
     collect: () => invoke('analytics:collect'),
     read: () => invoke('mcp:list'),
     edit: (revision, patch) => invoke('mcp:edit', revision, patch),

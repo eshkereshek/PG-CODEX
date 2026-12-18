@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNod
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity, ArrowDown, CalendarPlus, Check, CheckCheck, ChevronDown, CircleCheck, Clapperboard,
-  Lightbulb, Link2, Search, Sparkles, TrendingUp, Wallet, X,
+  Copy, FolderOpen, Lightbulb, Link2, Search, Sparkles, TrendingUp, Wallet, X,
 } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -12,6 +12,35 @@ import { DotsAvatar, palette } from './DotsAvatar'
 import { Button, IconButton } from './UI'
 import { ScriptCard } from './Script'
 import { FileIcon, sizeLabel } from './Attachments'
+import type { MediaRef } from '../bridge'
+
+const videoBadge = '🎬 GPT-6.3 Astra • High'
+
+function MediaPreview({ item, onError }: { item: MediaRef; onError: (message: string) => void }) {
+  const [unavailable, setUnavailable] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const video = item.type === 'video'
+  const src = 'pgmedia://asset/' + item.key
+  async function act(action: 'copy' | 'reveal') {
+    try {
+      await window.desktop!.media[action](item.key)
+      if (action === 'copy') {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1800)
+      }
+    } catch { onError('Файл недоступен. Проверьте рабочую папку и имя файла.') }
+  }
+  return <figure className="media-preview">
+    {unavailable ? <p className="hint">Не удалось открыть превью. Проверьте файл и рабочую папку.</p> :
+      video ? <video controls playsInline preload="metadata" src={src} onError={() => setUnavailable(true)}/> :
+        <img src={src} alt={item.name} onError={() => setUnavailable(true)}/>}
+    <figcaption className="flex items-center flex-wrap gap-2">
+      <Button className="chip" onClick={() => void act('reveal')}><FolderOpen size={15}/>{video ? 'Показать в папке' : 'Открыть в папке'}</Button>
+      {!video && <Button className="chip" onClick={() => void act('copy')}>{copied ? <Check size={15}/> : <Copy size={15}/>}{copied ? 'Скопировано' : 'Копировать'}</Button>}
+      <span className="truncate min-w-0 flex-1" title={item.name}>{item.name}</span>
+    </figcaption>
+  </figure>
+}
 
 const icons = {
   trends: TrendingUp, hooks: Lightbulb, plan: CalendarPlus, script: Clapperboard,
@@ -67,10 +96,16 @@ const Content = memo(function Content({ text, onError }: { text: string; onError
   </div>
 })
 
-function QuickAction({ action, store, from }: { action: Action; store: Store; from?: string }) {
+function QuickAction({ action, store, from, source }: { action: Action; store: Store; from?: string; source?: Message }) {
   const target = { plan: 'vasya', hooks: 'petya', trends: 'ivan', budget: 'igor', script: 'petya', brief: '', more: from, intro: from }[action]
   if (target && !store.agents.some(agent => agent.id === target)) return null
   const Icon = icons[action]
+  if (source && from === 'ivan' && store.current === 'ivan' && action === 'script') {
+    const producer = store.agents.find(agent => agent.id === 'petya')!
+    return <Button className="chip" disabled={!!store.working.petya} onClick={() => {
+      if (store.send({ chat: 'petya', action, source, text: 'Подготовь сценарий Reels по переданному материалу. Укажи источник и опиши два параллельных кадра.' })) store.select('petya')
+    }}><Icon size={15}/>Сценарий · {producer.name}</Button>
+  }
   return <Button className="chip" disabled={!!store.working[store.current]}
     onClick={() => store.send({ action, to: store.selected?.id || target })}>
     <Icon size={15}/>{actionLabels[action]}
@@ -89,14 +124,16 @@ function Bubble({ message: m, store, onOpen }: { message: Message; store: Store;
           <time>{fmt.format(m.at)}</time>
           {!!m.trace?.length && <Trace message={m}/>}
         </div>
+        {m.videoMode && <div className="video-badge">{videoBadge}</div>}
         <Content text={m.text} onError={store.setError}/>
+        {m.media?.map(item => <MediaPreview key={item.key} item={item} onError={store.setError}/>)}
         {m.document && <ScriptCard onOpen={onOpen}/>}
         {m.tasks && <div className="tasks">{m.tasks.map((task, i) => <button key={i}
           role="checkbox" aria-checked={task.done} onClick={() => store.toggleTask(m.id, i)}>
           <span>{task.done && <Check size={13} strokeWidth={3}/>}</span>{task.text}
         </button>)}</div>}
         {!!m.actions?.length && <div className="quick-actions">
-          {m.actions.map(a => <QuickAction key={a} action={a} store={store} from={speaker.id}/>)}
+          {m.actions.map(a => <QuickAction key={a} action={a} store={store} from={speaker.id} source={m}/>)}
         </div>}
       </div>
     </> : <div className="user-bubble bg-gold text-[color:var(--on-accent)] rounded-2xl rounded-br-sm">
@@ -171,6 +208,7 @@ export function Thread({ store, onOpen, search, closeSearch }: {
             <DotsAvatar size={43} avatar={typing.avatar} status="thinking"/>
             <div className="live-trace">
               <span>{typing.name} думает<i/><i/><i/></span>
+              {job.steps?.some(step => step.endsWith(videoBadge)) && <div className="video-badge">{videoBadge}</div>}
               {!!job.steps?.length && <details>
                 <summary><Activity size={13}/>{job.steps.at(-1)}<ChevronDown size={13}/></summary>
                 <ul>{job.steps.slice(0, -1).map((step, index) => <li key={index}>{step}</li>)}</ul>
